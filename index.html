@@ -1,0 +1,2972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏏 Cricket Auction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#070e1f; --surface:#0d1730; --surface2:#111e38; --border:rgba(255,255,255,0.07);
+  --gold:#f5c518; --gold2:#ffab00; --cyan:#00d4ff; --green:#00e676;
+  --red:#ff3d5a; --orange:#ff9100; --text:#e8edf8; --muted:#6b7a9f;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text)}
+/* overflow:hidden only applies once app is open, not on login */
+body.app-open{overflow:hidden;}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.13);border-radius:4px}
+
+/* ══ LOGIN ═══════════════════════════════════════════ */
+#loginPage{
+  min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;
+  background:#070e1f;
+  position:relative;overflow-y:auto;overflow-x:hidden;
+  padding:24px 16px 40px;gap:0;
+}
+#loginPage::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 70% 55% at 15% 85%, rgba(0,212,255,.07) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 85% 10%, rgba(245,197,24,.08) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 40% at 50% 50%, rgba(13,23,80,.6) 0%, transparent 70%);
+}
+.field-lines{
+  position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    repeating-linear-gradient(0deg,transparent,transparent 80px,rgba(255,255,255,.012) 80px,rgba(255,255,255,.012) 81px),
+    repeating-linear-gradient(90deg,transparent,transparent 120px,rgba(255,255,255,.008) 120px,rgba(255,255,255,.008) 121px);
+}
+
+/* ── Banner — LARGE stage 1 ── */
+.lp-banner{
+  position:relative;z-index:2;
+  width:min(520px,88vw);
+  transition:all .5s cubic-bezier(.4,0,.2,1);
+  margin-bottom:0;
+}
+.lp-banner.shrunk{
+  width:min(300px,68vw);
+}
+.lp-banner img{
+  width:100%;border-radius:22px;display:block;
+  box-shadow:0 0 0 1px rgba(245,197,24,.22),0 0 60px rgba(245,197,24,.14),0 28px 64px rgba(0,0,0,.65);
+  transition:border-radius .5s;
+}
+.lp-banner-glow{
+  position:absolute;bottom:-20px;left:8%;right:8%;height:28px;
+  background:radial-gradient(ellipse,rgba(245,197,24,.25),transparent 70%);
+  filter:blur(10px);
+  transition:opacity .5s;
+}
+.lp-banner.shrunk .lp-banner-glow{ opacity:.5; }
+
+/* ── Enter Auction Button (stage 1) ── */
+.lp-enter-wrap{
+  position:relative;z-index:2;margin-top:36px;
+  display:flex;flex-direction:column;align-items:center;gap:14px;
+  transition:all .4s cubic-bezier(.4,0,.2,1);
+}
+.lp-enter-wrap.hidden{
+  opacity:0;pointer-events:none;transform:translateY(10px);
+  position:absolute;
+}
+.btn-enter-auction{
+  padding:16px 52px;
+  font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;
+  letter-spacing:2.5px;text-transform:uppercase;
+  background:linear-gradient(135deg,#bf4600 0%,#ff9100 50%,#ffb347 100%);
+  color:#000;border:none;border-radius:50px;cursor:pointer;
+  box-shadow:0 0 0 1px rgba(255,145,0,.3),0 0 32px rgba(255,145,0,.3),0 10px 32px rgba(0,0,0,.4);
+  transition:all .25s;
+}
+.btn-enter-auction:hover{
+  transform:translateY(-3px) scale(1.03);
+  box-shadow:0 0 0 1px rgba(255,145,0,.5),0 0 52px rgba(255,145,0,.45),0 16px 40px rgba(0,0,0,.5);
+}
+.btn-enter-auction:active{ transform:translateY(-1px) scale(1.01); }
+.lp-enter-sub{
+  font-family:'Rajdhani',sans-serif;font-size:11px;font-weight:600;
+  letter-spacing:2px;text-transform:uppercase;color:var(--muted);
+  display:flex;align-items:center;gap:8px;
+}
+.lp-enter-sub-dot{
+  width:5px;height:5px;border-radius:50%;background:#ff6b6b;
+  animation:lpulse 1.4s infinite;
+}
+
+/* ── Main Card (stage 2, hidden initially) ── */
+.lp-card{
+  position:relative;z-index:2;
+  width:min(400px,92vw);
+  margin-top:24px;
+  background:linear-gradient(160deg,rgba(13,22,48,.98) 0%,rgba(8,14,34,.98) 100%);
+  border-radius:24px;
+  border:1px solid rgba(255,255,255,.08);
+  box-shadow:0 0 0 1px rgba(245,197,24,.06),0 32px 72px rgba(0,0,0,.65);
+  overflow:hidden;
+  /* hidden by default */
+  opacity:0;transform:translateY(18px);pointer-events:none;
+  max-height:0;
+  transition:opacity .45s cubic-bezier(.4,0,.2,1),
+             transform .45s cubic-bezier(.4,0,.2,1),
+             max-height .45s cubic-bezier(.4,0,.2,1),
+             margin-top .45s;
+}
+.lp-card.visible{
+  opacity:1;transform:translateY(0);pointer-events:all;
+  max-height:600px;
+  margin-top:20px;
+}
+.lp-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent 0%,rgba(245,197,24,.5) 30%,var(--gold) 50%,rgba(245,197,24,.5) 70%,transparent 100%);
+}
+
+/* ── Card Header ── */
+.lp-head{
+  padding:18px 22px 14px;
+  border-bottom:1px solid rgba(255,255,255,.06);
+  display:flex;align-items:center;justify-content:space-between;
+  transition:background .2s;border-radius:24px 24px 0 0;cursor:pointer;
+}
+.lp-head:hover{ background:rgba(0,212,255,.04); }
+.lp-head-title{
+  font-family:'Rajdhani',sans-serif;font-size:11px;font-weight:700;
+  letter-spacing:3px;text-transform:uppercase;color:var(--muted);
+}
+.lp-live-badge{
+  display:flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;
+  background:rgba(255,61,90,.08);border:1px solid rgba(255,61,90,.2);
+  font-size:10px;font-weight:700;color:#ff6b6b;letter-spacing:1px;
+}
+.lp-live-dot{width:6px;height:6px;border-radius:50%;background:#ff6b6b;animation:lpulse 1.4s infinite;}
+
+/* ── Card Body ── */
+.lp-body{padding:18px 22px 20px;display:flex;flex-direction:column;gap:14px;}
+
+/* ── Field Group ── */
+.lp-field{display:flex;flex-direction:column;gap:6px;}
+.lp-label{
+  font-size:10px;font-weight:700;color:var(--muted);
+  letter-spacing:1px;text-transform:uppercase;display:flex;align-items:center;gap:6px;
+}
+.lp-label-tag{
+  font-size:9px;font-weight:600;padding:1px 7px;border-radius:20px;
+  background:rgba(0,212,255,.1);color:var(--cyan);border:1px solid rgba(0,212,255,.18);
+  letter-spacing:.5px;text-transform:none;
+}
+.lp-label-tag.host-tag{background:rgba(255,145,0,.1);color:var(--orange);border-color:rgba(255,145,0,.22);}
+.lp-input-row{display:flex;gap:8px;}
+.lp-input{
+  flex:1;padding:11px 14px;border-radius:12px;
+  border:1px solid rgba(255,255,255,.1);
+  background:rgba(255,255,255,.05);color:var(--text);
+  font-size:14px;font-family:'DM Sans',sans-serif;font-weight:600;
+  outline:none;transition:all .2s;
+}
+.lp-input:focus{border-color:rgba(245,197,24,.4);background:rgba(255,255,255,.08);box-shadow:0 0 0 3px rgba(245,197,24,.06);}
+.lp-input::placeholder{color:rgba(107,122,159,.5);font-weight:400;font-size:13px;}
+.lp-input.pin-style{letter-spacing:3px;font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:700;}
+.lp-input.pin-style::placeholder{letter-spacing:0;font-family:'DM Sans',sans-serif;font-size:13px;}
+.lp-dice{
+  width:44px;flex-shrink:0;border-radius:12px;border:1px solid rgba(255,255,255,.1);
+  background:rgba(255,255,255,.05);color:var(--muted);
+  cursor:pointer;font-size:18px;transition:all .2s;display:flex;align-items:center;justify-content:center;
+}
+.lp-dice:hover{background:rgba(255,255,255,.12);color:var(--text);transform:rotate(-15deg);}
+
+/* ── Divider ── */
+.lp-divider{display:flex;align-items:center;gap:10px;}
+.lp-divider-line{flex:1;height:1px;background:rgba(255,255,255,.07);}
+.lp-divider-txt{font-size:10px;color:var(--muted);font-weight:600;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap;}
+
+/* ── Action Buttons ── */
+.lp-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.lp-btn{
+  padding:13px 10px;border-radius:14px;cursor:pointer;
+  font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;
+  letter-spacing:.5px;text-transform:uppercase;border:none;
+  transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:3px;
+}
+.lp-btn small{font-size:10px;font-weight:500;letter-spacing:0;text-transform:none;opacity:.75;}
+.lp-btn-host{background:linear-gradient(135deg,#bf4600,#ff9100);color:#000;box-shadow:0 4px 20px rgba(255,145,0,.25);}
+.lp-btn-host:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(255,145,0,.4);}
+.lp-btn-host:active{transform:translateY(0);}
+.lp-btn-view{background:rgba(0,212,255,.08);color:var(--cyan);border:1.5px solid rgba(0,212,255,.28)!important;}
+.lp-btn-view:hover{background:rgba(0,212,255,.16);transform:translateY(-2px);box-shadow:0 6px 22px rgba(0,212,255,.18);}
+.lp-btn-view:active{transform:translateY(0);}
+
+/* ── Status bar ── */
+.lp-status{
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  padding:7px 14px;border-radius:10px;
+  background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);
+  font-size:11px;font-weight:600;color:var(--muted);min-height:32px;
+}
+.ldot{width:7px;height:7px;border-radius:50%;background:var(--muted);transition:.3s;flex-shrink:0;}
+.ldot.live{background:var(--green);box-shadow:0 0 8px rgba(0,230,118,.7);animation:lpulse 1.8s infinite;}
+.ldot.busy{background:var(--orange);animation:lpulse .6s infinite;}
+.ldot.err{background:var(--red);}
+@keyframes lpulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ── Corner info button ── */
+.lp-corner-btns{position:fixed;top:16px;right:16px;z-index:10;display:flex;gap:8px;}
+.lp-icon-btn{
+  width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:16px;
+  display:flex;align-items:center;justify-content:center;transition:all .2s;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--muted);
+}
+.lp-icon-btn:hover{background:rgba(255,255,255,.13);color:var(--text);}
+.lp-icon-btn.info-btn{color:var(--cyan);border-color:rgba(0,212,255,.25);}
+.lp-icon-btn.info-btn:hover{background:rgba(0,212,255,.12);box-shadow:0 0 14px rgba(0,212,255,.25);}
+
+/* ── Info Modal ── */
+.info-overlay{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);justify-content:center;align-items:center;padding:20px;}
+.info-overlay.on{display:flex;}
+.info-box{
+  background:linear-gradient(160deg,rgba(13,22,52,.99) 0%,rgba(8,14,34,.99) 100%);
+  border:1px solid rgba(0,212,255,.18);border-radius:22px;width:min(420px,92vw);
+  box-shadow:0 0 0 1px rgba(0,212,255,.06),0 32px 72px rgba(0,0,0,.7);
+  overflow:hidden;position:relative;
+}
+.info-box::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);}
+.info-hd{display:flex;align-items:center;justify-content:space-between;padding:18px 22px 14px;border-bottom:1px solid rgba(255,255,255,.07);}
+.info-hd-title{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:var(--cyan);}
+.info-close{width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--muted);transition:.15s;}
+.info-close:hover{background:rgba(255,255,255,.12);color:var(--text);}
+.info-body{padding:18px 22px 20px;display:flex;flex-direction:column;gap:11px;}
+.info-step{display:flex;align-items:flex-start;gap:12px;padding:11px 13px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);}
+.info-num{width:24px;height:24px;border-radius:50%;flex-shrink:0;font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;background:rgba(245,197,24,.12);border:1px solid rgba(245,197,24,.25);color:var(--gold);}
+.info-text{font-size:12px;line-height:1.6;color:rgba(232,237,248,.8);}
+.info-text b{font-weight:700;}
+.info-footer{margin-top:4px;padding:11px 13px;border-radius:12px;background:rgba(0,230,118,.05);border:1px solid rgba(0,230,118,.15);font-size:11px;color:rgba(0,230,118,.8);text-align:center;font-weight:600;}
+
+/* ── Keep old classes for backwards compat ── */
+.btn-cfg-login{display:none;}
+.howto{display:none;}
+.login-card{display:none;}
+
+
+
+/* ══ APP ══════════════════════════════════════════════ */
+.app{display:none;flex-direction:column;height:100vh;overflow:hidden;}
+
+/* ══ HEADER ══════════════════════════════════════════ */
+.hdr{
+  flex:0 0 auto;display:flex;align-items:center;gap:12px;
+  background:linear-gradient(90deg,#0a1428,#0d1f40,#0a1428);
+  padding:7px 18px;border-bottom:1px solid rgba(245,197,24,.18);
+  box-shadow:0 2px 20px rgba(0,0,0,.5);z-index:10;
+}
+.hdr img{height:34px;border-radius:6px;border:1px solid rgba(245,197,24,.28);}
+.hdr-title{font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--gold);letter-spacing:1px;flex:1;}
+.hdr-stats{display:flex;gap:6px;flex-wrap:wrap;}
+.hstat{
+  display:flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;
+  background:rgba(255,255,255,.04);border:1px solid var(--border);font-size:11px;font-weight:600;color:var(--muted);
+}
+.hstat b{font-size:13px;}
+
+/* ══ TOOLBAR ═════════════════════════════════════════ */
+.toolbar{
+  flex:0 0 auto;background:#0a1428;padding:5px 14px;
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+  border-bottom:1px solid var(--border);
+}
+.toolbar select{
+  padding:5px 9px;border-radius:8px;border:1px solid var(--border);
+  font-size:12px;font-weight:600;cursor:pointer;background:var(--surface2);color:var(--text);
+  outline:none;font-family:'DM Sans',sans-serif;
+}
+.toolbar select option{background:#1a2540;}
+.tbtn{
+  padding:5px 11px;border-radius:8px;border:1px solid var(--border);
+  font-size:12px;font-weight:600;cursor:pointer;background:var(--surface2);color:var(--text);
+  transition:all .15s;white-space:nowrap;font-family:'DM Sans',sans-serif;
+}
+.tbtn:hover{background:var(--surface);border-color:rgba(255,255,255,.15);}
+.t-green{color:var(--green)!important;border-color:rgba(0,230,118,.28)!important;}
+.t-green:hover{background:rgba(0,230,118,.07)!important;}
+.t-cyan{color:var(--cyan)!important;border-color:rgba(0,212,255,.28)!important;}
+.t-cyan:hover{background:rgba(0,212,255,.07)!important;}
+.t-gold{color:var(--gold)!important;border-color:rgba(245,197,24,.28)!important;}
+.t-gold:hover{background:rgba(245,197,24,.07)!important;}
+.t-red{color:var(--red)!important;border-color:rgba(255,61,90,.22)!important;}
+.t-red:hover{background:rgba(255,61,90,.06)!important;}
+.t-purple{color:#b388ff!important;border-color:rgba(179,136,255,.28)!important;}
+.t-purple:hover{background:rgba(179,136,255,.06)!important;}
+.tdiv{width:1px;height:20px;background:var(--border);flex-shrink:0;}
+.sec-btns{display:none;gap:5px;flex-wrap:wrap;align-items:center;}
+.sec-btns.on{display:flex;}
+
+/* ══ CONTENT ═════════════════════════════════════════ */
+.content{flex:1 1 0;min-height:0;display:grid;gap:10px;padding:10px 12px;overflow:hidden;}
+.content.show-teams{grid-template-columns:360px 1fr;}
+.content.hide-teams{grid-template-columns:1fr;max-width:560px;margin:0 auto;width:100%;}
+
+/* ══ AUCTION PANEL ═══════════════════════════════════ */
+.a-panel{
+  background:var(--surface);border-radius:16px;border:1px solid var(--border);
+  display:flex;flex-direction:column;gap:8px;overflow:hidden;min-height:0;position:relative;
+}
+.a-panel::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);pointer-events:none;}
+
+.atop{display:flex;justify-content:space-between;align-items:center;padding:10px 14px 0;flex-shrink:0;}
+.role-pill{
+  font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  padding:3px 10px;border-radius:20px;background:rgba(0,212,255,.1);color:var(--cyan);border:1px solid rgba(0,212,255,.22);
+}
+
+/* circular timer */
+.timer-wrap{position:relative;width:58px;height:58px;flex-shrink:0;cursor:pointer;user-select:none;}
+.timer-wrap svg{position:absolute;top:0;left:0;transform:rotate(-90deg);}
+.t-track{fill:none;stroke:rgba(255,255,255,.06);stroke-width:4;}
+.t-fill{fill:none;stroke:var(--gold);stroke-width:4;stroke-linecap:round;stroke-dasharray:163;stroke-dashoffset:0;transition:stroke-dashoffset .9s linear,stroke .3s;}
+.t-inner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Rajdhani',sans-serif;font-weight:700;}
+.t-num{font-size:18px;line-height:1;color:var(--gold);}
+.t-lbl{font-size:8px;color:var(--muted);letter-spacing:1px;}
+.timer-wrap.warn .t-fill{stroke:var(--red);}
+.timer-wrap.warn .t-num{color:var(--red);animation:tp .5s infinite alternate;}
+.timer-wrap.paused .t-fill{stroke:#b388ff;}
+.timer-wrap.paused .t-num{color:#b388ff;}
+.timer-wrap.paused .t-lbl::after{content:'⏸';display:block;font-size:9px;margin-top:1px;}
+.timer-wrap:hover{opacity:.85;}
+/* projector timer paused state */
+.pj-tw.paused .pj-tf{stroke:#b388ff;}
+.pj-tw.paused .pj-tn{color:#b388ff;}
+.pj-tw.paused .pj-tl::after{content:' ⏸';}
+@keyframes tp{from{opacity:1}to{opacity:.5}}
+
+.pimg-wrap{flex:1 1 0;min-height:0;display:flex;justify-content:center;padding:0 14px;overflow:hidden;}
+#pImg{max-height:100%;max-width:100%;object-fit:contain;border-radius:10px;
+  border:1px solid rgba(255,255,255,.06);box-shadow:0 8px 32px rgba(0,0,0,.5);}
+
+.pmeta{padding:0 14px;text-align:center;flex-shrink:0;}
+#pName{font-family:'Rajdhani',sans-serif;font-size:26px;font-weight:700;color:var(--text);line-height:1.1;}
+.bid-row{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px;}
+.bid-num{font-family:'Rajdhani',sans-serif;font-size:40px;font-weight:700;color:var(--gold);
+  text-shadow:0 0 24px rgba(245,197,24,.38);line-height:1;}
+.bid-unit{font-size:14px;color:var(--muted);font-weight:600;align-self:flex-end;margin-bottom:5px;}
+.base-btn{background:rgba(255,255,255,.05);border:1px solid var(--border);color:var(--muted);
+  padding:3px 9px;border-radius:6px;font-size:10px;font-weight:700;cursor:pointer;transition:.15s;
+  align-self:flex-end;margin-bottom:5px;letter-spacing:.5px;}
+.base-btn:hover{background:rgba(255,255,255,.1);color:var(--text);}
+
+.bid-btns{display:flex;gap:6px;padding:0 14px;flex-wrap:wrap;justify-content:center;flex-shrink:0;}
+.bid-btns button{
+  flex:1;min-width:50px;padding:8px 6px;border:1px solid rgba(0,212,255,.22);border-radius:9px;
+  background:rgba(0,212,255,.07);color:var(--cyan);font-family:'Rajdhani',sans-serif;
+  font-size:16px;font-weight:700;cursor:pointer;transition:all .15s;letter-spacing:.5px;
+}
+.bid-btns button:hover{background:rgba(0,212,255,.17);box-shadow:0 0 14px rgba(0,212,255,.28);transform:translateY(-2px);}
+
+.tbtn-grid{display:grid;gap:5px;padding:0 14px;flex-shrink:0;}
+.tmbtn{
+  padding:7px 6px;border:1px solid rgba(255,255,255,.09);border-radius:8px;
+  background:var(--surface2);color:var(--text);font-size:10px;font-weight:700;cursor:pointer;
+  transition:all .2s;position:relative;line-height:1.3;text-align:center;font-family:'DM Sans',sans-serif;
+}
+.tmbtn:hover:not(:disabled){background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18);}
+.tmbtn.sel{background:rgba(245,197,24,.13);border-color:var(--gold);color:var(--gold);
+  box-shadow:inset 0 0 12px rgba(245,197,24,.09),0 0 16px rgba(245,197,24,.22);transform:scale(1.04);}
+.tmbtn:disabled{opacity:.28;cursor:not-allowed;}
+.tmbtn.no-budget{background:rgba(255,61,90,.06)!important;border-color:rgba(255,61,90,.18)!important;color:rgba(255,61,90,.45)!important;opacity:.45;cursor:not-allowed;}
+.fbadge,.bbadge{position:absolute;top:-5px;right:-5px;font-size:7px;font-weight:700;padding:1px 5px;border-radius:6px;pointer-events:none;letter-spacing:.5px;}
+.fbadge{background:var(--red);color:#fff;}
+.bbadge{background:rgba(255,61,90,.8);color:#fff;left:-5px;right:auto;}
+
+.act-row{display:flex;gap:8px;padding:8px 14px;flex-shrink:0;}
+.btn-sold,.btn-unsold{
+  flex:1;padding:13px;border:none;border-radius:12px;font-family:'Rajdhani',sans-serif;
+  font-size:19px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:1px;text-transform:uppercase;
+}
+.btn-sold{background:linear-gradient(135deg,#00b248,#00e676);color:#000;box-shadow:0 4px 16px rgba(0,230,118,.28);}
+.btn-sold:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,230,118,.42);}
+.btn-unsold{background:linear-gradient(135deg,#c62828,#ff3d5a);color:#fff;box-shadow:0 4px 16px rgba(255,61,90,.28);}
+.btn-unsold:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(255,61,90,.42);}
+
+/* ══ TEAM CARDS ══════════════════════════════════════ */
+.tpanel{display:grid;gap:8px;height:100%;min-height:0;overflow:hidden;}
+.tcard{
+  background:var(--surface);border-radius:12px;border:1px solid var(--border);
+  border-left:3px solid var(--tc,var(--cyan));
+  padding:8px 11px 7px;display:flex;flex-direction:column;gap:4px;overflow:hidden;min-height:0;
+}
+.tc-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:5px;flex-shrink:0;
+  border-bottom:1px solid var(--border);padding-bottom:5px;}
+.tc-nm{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;color:var(--tc,var(--cyan));
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:1;min-width:0;}
+.tc-tags{display:flex;gap:3px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;}
+.tc-cap,.tc-own{font-size:8px;font-weight:700;padding:2px 6px;border-radius:10px;white-space:nowrap;max-width:88px;overflow:hidden;text-overflow:ellipsis;letter-spacing:.3px;}
+.tc-cap{background:rgba(245,197,24,.13);color:var(--gold);border:1px solid rgba(245,197,24,.22);}
+.tc-own{background:rgba(0,212,255,.09);color:var(--cyan);border:1px solid rgba(0,212,255,.18);}
+.tc-st{display:flex;justify-content:space-between;font-size:11px;font-weight:600;flex-shrink:0;}
+.tc-purse{color:var(--green);}
+.tc-sq{color:var(--muted);}
+.tc-bar{height:3px;background:rgba(255,255,255,.05);border-radius:2px;flex-shrink:0;}
+.tc-bar-f{height:100%;border-radius:2px;transition:width .4s;background:var(--tc,var(--cyan));}
+.tc-bud{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);flex-shrink:0;}
+.tc-max{color:var(--tc,var(--cyan));font-weight:700;}
+.tc-list{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:1px 8px;
+  flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;align-content:start;padding-right:2px;}
+.tc-list li{font-size:11px;font-weight:600;color:rgba(0,230,118,.82);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;line-height:1.6;display:flex;align-items:center;gap:2px;}
+.tc-list li::before{content:"▸";color:var(--tc,var(--cyan));font-size:8px;flex-shrink:0;opacity:.55;}
+.tc-pp{color:rgba(255,255,255,.22);font-size:9px;margin-left:2px;}
+
+/* ══ FOOTER ══════════════════════════════════════════ */
+.footer{flex:0 0 auto;display:flex;background:#0a1428;border-top:1px solid var(--border);}
+.fi{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:4px 6px;border-right:1px solid var(--border);}
+.fi:last-child{border-right:none;}
+.fi-v{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;line-height:1;}
+.fi-l{color:var(--muted);font-size:9px;font-weight:600;letter-spacing:.5px;margin-top:1px;}
+
+/* ══ OVERLAY MODALS ══════════════════════════════════ */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);
+  z-index:9000;justify-content:center;align-items:center;padding:18px;backdrop-filter:blur(4px);}
+.overlay.on{display:flex;}
+.obox{background:var(--surface);border:1px solid rgba(255,255,255,.09);border-radius:20px;
+  width:100%;max-height:90vh;overflow-y:auto;
+  box-shadow:0 32px 80px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.04);position:relative;}
+.obox::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);border-radius:20px 20px 0 0;}
+.ohd{display:flex;justify-content:space-between;align-items:center;padding:18px 22px 14px;border-bottom:1px solid var(--border);}
+.ohd h2{font-family:'Rajdhani',sans-serif;font-size:19px;font-weight:700;color:var(--gold);letter-spacing:1px;}
+.ocl{background:rgba(255,255,255,.05);border:1px solid var(--border);width:30px;height:30px;
+  border-radius:50%;cursor:pointer;font-size:14px;color:var(--muted);
+  display:flex;align-items:center;justify-content:center;transition:.15s;}
+.ocl:hover{background:rgba(255,255,255,.11);color:var(--text);}
+.obody{padding:18px 22px;}
+
+/* ══ TEAM SQUADS MODAL — Premium redesign ═════════════ */
+.tl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;}
+
+.tl-card{
+  background:linear-gradient(160deg,var(--surface2) 0%,rgba(10,20,42,.95) 100%);
+  border-radius:14px;border:1px solid var(--border);
+  border-top:3px solid var(--tc,var(--cyan));
+  overflow:hidden;display:flex;flex-direction:column;
+  transition:transform .2s,box-shadow .2s;
+}
+.tl-card:hover{transform:translateY(-3px);box-shadow:0 12px 32px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.06);}
+
+/* Card header */
+.tl-hd{padding:14px 16px 10px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
+.tl-hd-left{min-width:0;}
+.tl-team-name{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;color:var(--tc,var(--cyan));
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.5px;}
+.tl-hd-badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;}
+.tl-badge-cap{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;
+  padding:2px 7px;border-radius:20px;background:rgba(245,197,24,.1);color:var(--gold);border:1px solid rgba(245,197,24,.22);}
+.tl-badge-own{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;
+  padding:2px 7px;border-radius:20px;background:rgba(0,212,255,.08);color:var(--cyan);border:1px solid rgba(0,212,255,.18);}
+
+/* Squad progress pill */
+.tl-prog-wrap{flex-shrink:0;text-align:right;}
+.tl-prog-num{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;color:var(--tc,var(--cyan));line-height:1;}
+.tl-prog-lbl{font-size:9px;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;}
+.tl-prog-bar{height:3px;background:rgba(255,255,255,.06);border-radius:2px;margin:8px 16px 0;}
+.tl-prog-bar-f{height:100%;border-radius:2px;background:var(--tc,var(--cyan));transition:width .4s;}
+
+/* Purse summary strip */
+.tl-purse-strip{
+  display:flex;gap:0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+  background:rgba(0,0,0,.18);
+}
+.tl-ps-item{flex:1;display:flex;flex-direction:column;align-items:center;padding:7px 4px;border-right:1px solid var(--border);}
+.tl-ps-item:last-child{border-right:none;}
+.tl-ps-val{font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;line-height:1;}
+.tl-ps-lbl{font-size:8px;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin-top:2px;}
+
+/* Player rows */
+.tl-players{flex:1;padding:8px 0 10px;}
+.tl-player-row{
+  display:grid;grid-template-columns:1fr auto auto;align-items:center;
+  gap:8px;padding:5px 16px;transition:background .15s;
+}
+.tl-player-row:hover{background:rgba(255,255,255,.03);}
+.tl-player-row.cap-row{background:rgba(245,197,24,.04);}
+.tl-pname{font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tl-pname.cap{color:var(--gold);}
+.tl-role-chip{
+  font-size:8px;font-weight:700;padding:2px 6px;border-radius:8px;
+  letter-spacing:.3px;text-transform:uppercase;white-space:nowrap;flex-shrink:0;
+}
+.rc-bat{background:rgba(30,136,229,.18);color:#64b5f6;}
+.rc-bowl{background:rgba(255,61,90,.15);color:#ef9a9a;}
+.rc-ar{background:rgba(255,145,0,.15);color:#ffcc80;}
+.rc-wk{background:rgba(179,136,255,.15);color:#ce93d8;}
+.rc-cap{background:rgba(245,197,24,.15);color:var(--gold);}
+.tl-pprice{font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:700;color:var(--green);white-space:nowrap;flex-shrink:0;}
+.tl-empty-row{display:flex;align-items:center;gap:8px;padding:4px 16px;}
+.tl-empty-dot{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.1);flex-shrink:0;}
+.tl-empty-lbl{font-size:11px;color:rgba(255,255,255,.1);font-style:italic;}
+
+/* ══ PURSE & BALANCE MODAL — Premium redesign ════════ */
+
+/* Summary header across top */
+.bal-summary{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
+  padding:0 0 16px;margin-bottom:16px;border-bottom:1px solid var(--border);
+}
+.bal-sum-card{
+  background:var(--surface2);border-radius:10px;padding:12px 14px;
+  border:1px solid var(--border);text-align:center;
+}
+.bal-sum-val{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;line-height:1;}
+.bal-sum-lbl{font-size:9px;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin-top:3px;}
+
+.bal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;}
+
+.bal-card{
+  background:linear-gradient(160deg,var(--surface2) 0%,rgba(10,20,42,.95) 100%);
+  border-radius:14px;border:1px solid var(--border);
+  border-left:4px solid var(--tc,var(--cyan));
+  padding:0;overflow:hidden;
+  transition:transform .2s,box-shadow .2s;
+}
+.bal-card:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(0,0,0,.4);}
+
+.bal-card-top{padding:14px 16px 10px;}
+.bal-team{
+  font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;
+  color:var(--tc,var(--cyan));letter-spacing:.5px;margin-bottom:10px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.bal-main-row{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-bottom:10px;}
+.bal-left{}
+.bal-lbl-sm{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px;}
+.bal-amt{font-family:'Rajdhani',sans-serif;font-size:32px;font-weight:700;line-height:1;}
+.c-hi{color:var(--green);text-shadow:0 0 12px rgba(0,230,118,.25);}
+.c-mid{color:var(--orange);text-shadow:0 0 12px rgba(255,145,0,.2);}
+.c-lo{color:var(--red);text-shadow:0 0 12px rgba(255,61,90,.25);}
+.bal-right{text-align:right;}
+.bal-squad-pill{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px 9px;border-radius:20px;
+  background:rgba(255,255,255,.05);border:1px solid var(--border);
+  font-size:11px;font-weight:700;color:var(--text);
+}
+
+/* 3-part spend breakdown */
+.bal-breakdown{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);}
+.bal-bd-item{background:var(--surface2);padding:8px 10px;text-align:center;}
+.bal-bd-val{font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;line-height:1;}
+.bal-bd-lbl{font-size:8px;color:var(--muted);letter-spacing:.4px;text-transform:uppercase;margin-top:2px;}
+
+/* Progress bar */
+.bal-bar-wrap{padding:10px 16px 12px;}
+.bal-bar-labels{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-bottom:4px;}
+.bal-bar{height:6px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden;}
+.bal-bar-spent{height:100%;border-radius:4px 0 0 4px;transition:width .5s;}
+.bal-bar-reserve{height:100%;border-radius:0;transition:width .5s;opacity:.45;}
+
+/* Max bid footer */
+.bal-footer{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:8px 16px;background:rgba(0,0,0,.2);border-top:1px solid var(--border);
+}
+.bal-maxbid-lbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+.bal-maxbid-val{font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:700;}
+
+/* ══ SOLD MODAL ══════════════════════════════════════ */
+#soldModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:10000;
+  justify-content:center;align-items:center;backdrop-filter:blur(8px);animation:fi .3s ease-out;}
+.sold-box{background:var(--surface);border-radius:22px;width:90%;max-width:440px;padding:28px 24px;
+  text-align:center;position:relative;border:1px solid rgba(245,197,24,.38);
+  box-shadow:0 0 80px rgba(245,197,24,.18),0 32px 80px rgba(0,0,0,.7);}
+.sold-box::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,transparent,var(--gold),#ff9100,var(--gold),transparent);border-radius:22px 22px 0 0;}
+.sold-icon{font-size:40px;margin-bottom:8px;display:block;animation:hm .5s ease-out;}
+@keyframes hm{from{transform:rotate(-30deg) scale(.6)}to{transform:rotate(0) scale(1)}}
+#modalPImg{width:150px;height:150px;object-fit:contain;border-radius:12px;margin-bottom:12px;
+  border:2px solid rgba(245,197,24,.28);box-shadow:0 8px 24px rgba(0,0,0,.5);}
+#modalPName{font-family:'Rajdhani',sans-serif;font-size:28px;font-weight:700;color:var(--text);margin-bottom:2px;}
+#modalPRole{font-size:11px;font-weight:700;color:var(--cyan);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;}
+.sold-team-box{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:14px;}
+.sold-to{font-size:10px;color:var(--muted);font-weight:600;margin-bottom:3px;letter-spacing:.5px;text-transform:uppercase;}
+#modalTName{font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--cyan);}
+#modalPrice{font-family:'Rajdhani',sans-serif;font-size:44px;font-weight:700;color:var(--gold);
+  text-shadow:0 0 20px rgba(245,197,24,.35);margin-top:2px;line-height:1;}
+.sold-acts{display:flex;gap:8px;}
+.sold-acts button{flex:1;padding:11px;border:none;border-radius:50px;font-family:'Rajdhani',sans-serif;
+  font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:1px;text-transform:uppercase;}
+#modalNextBtn{background:linear-gradient(135deg,#0d47a1,#1e88e5);color:#fff;box-shadow:0 4px 14px rgba(30,136,229,.3);}
+#modalNextBtn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(30,136,229,.48);}
+#modalRandomBtn{background:rgba(255,145,0,.13);color:var(--orange);border:1px solid rgba(255,145,0,.28);}
+#modalRandomBtn:hover{background:rgba(255,145,0,.22);transform:translateY(-2px);}
+@keyframes fi{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+
+/* ══ CONFIG MODAL ════════════════════════════════════ */
+.cfg-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:16px;}
+.cfg-tab{padding:5px 15px;border:1px solid var(--border);border-radius:20px;font-size:12px;font-weight:700;
+  cursor:pointer;background:transparent;color:var(--muted);transition:.15s;font-family:'DM Sans',sans-serif;}
+.cfg-tab.on{background:rgba(245,197,24,.1);color:var(--gold);border-color:rgba(245,197,24,.28);}
+.cfg-tc{display:none;} .cfg-tc.on{display:block;}
+.cfg-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:11px;margin-bottom:14px;}
+.cfg-f{display:flex;flex-direction:column;gap:4px;}
+.cfg-f label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+.cfg-f input,.cfg-f select{padding:8px 10px;border:1px solid var(--border);border-radius:8px;
+  font-size:13px;font-weight:600;color:var(--text);background:var(--surface2);outline:none;
+  transition:border-color .15s;font-family:'DM Sans',sans-serif;}
+.cfg-f input:focus,.cfg-f select:focus{border-color:rgba(245,197,24,.38);}
+.cfg-f select option{background:#1a2540;}
+.cfg-f textarea{padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:11.5px;
+  color:var(--text);background:var(--surface2);outline:none;resize:vertical;min-height:155px;
+  font-family:'Courier New',monospace;transition:border-color .15s;}
+.cfg-f textarea:focus{border-color:rgba(245,197,24,.38);}
+.cfg-hint{font-size:10px;color:var(--muted);font-style:italic;}
+.cfg-sec{font-size:11px;font-weight:700;color:var(--gold);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;}
+#teamCfgWrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:8px;}
+.tcfg-row{background:var(--surface2);border-radius:9px;padding:9px;display:flex;flex-direction:column;gap:5px;border:1px solid var(--border);}
+.tcfg-row label{font-size:10px;font-weight:700;color:var(--gold);letter-spacing:.5px;}
+.tcfg-row input{padding:6px 9px;border:1px solid var(--border);border-radius:7px;font-size:12px;font-weight:600;color:var(--text);background:var(--bg);outline:none;font-family:'DM Sans',sans-serif;}
+.tcfg-row input:focus{border-color:rgba(245,197,24,.32);}
+.cfg-acts{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap;}
+.cfg-acts button{flex:1;min-width:100px;padding:10px 14px;border:none;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;transition:.2s;font-family:'DM Sans',sans-serif;}
+.ca-save{background:linear-gradient(135deg,#00b248,#00e676);color:#000;}
+.ca-save:hover{filter:brightness(1.1);}
+.ca-reset{background:rgba(245,197,24,.09);color:var(--gold);border:1px solid rgba(245,197,24,.28);}
+.ca-reset:hover{background:rgba(245,197,24,.17);}
+.ca-cancel{background:rgba(255,255,255,.04);color:var(--muted);border:1px solid var(--border);}
+.ca-cancel:hover{background:rgba(255,255,255,.09);color:var(--text);}
+
+/* ══ TOAST ════════════════════════════════════════════ */
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--surface2);
+  color:var(--text);padding:9px 22px;border-radius:9px;font-size:13px;font-weight:600;
+  z-index:99999;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);border:1px solid var(--border);}
+#toast.on{opacity:1;}
+
+/* ══ AUTO BID MODE ═══════════════════════════════════ */
+.auto-mode-bar{
+  display:none;align-items:center;justify-content:center;gap:8px;
+  padding:5px 14px;margin:0 14px;border-radius:8px;flex-shrink:0;
+  background:rgba(0,230,118,.07);border:1px solid rgba(0,230,118,.22);
+  font-size:11px;font-weight:700;color:var(--green);letter-spacing:.3px;
+}
+.auto-mode-bar.on{display:flex;}
+.auto-mode-bar span{opacity:.65;}
+/* Team buttons pulse in auto mode to hint they're clickable */
+.tmbtn.auto-mode:not(:disabled):not(.sel){
+  border-color:rgba(0,230,118,.35)!important;
+  box-shadow:0 0 8px rgba(0,230,118,.12);
+}
+.tmbtn.auto-mode.sel{
+  box-shadow:0 0 20px rgba(245,197,24,.38),inset 0 0 10px rgba(245,197,24,.09);
+}
+/* cfg conditional visibility */
+.cfg-bidmode-manual{transition:.2s;}
+.cfg-bidmode-auto{transition:.2s;}
+
+/* ══ TOP BIDS MODAL ══════════════════════════════════ */
+.tb-list{display:flex;flex-direction:column;gap:7px;}
+.tb-row{
+  display:flex;align-items:center;gap:14px;
+  padding:11px 16px;border-radius:11px;
+  background:var(--surface2);border:1px solid var(--border);
+  transition:all .2s;
+}
+.tb-row:hover{border-color:rgba(255,255,255,.14);transform:translateX(4px);}
+.tb-row.tb-top{border-color:rgba(245,197,24,.28);background:rgba(245,197,24,.04);}
+.tb-rank{
+  font-family:'Rajdhani',sans-serif;font-size:24px;font-weight:700;
+  min-width:40px;text-align:center;flex-shrink:0;
+}
+.tb-rank.r1{color:#ffd700;text-shadow:0 0 14px rgba(255,215,0,.5);}
+.tb-rank.r2{color:#c0c0c0;text-shadow:0 0 10px rgba(192,192,192,.4);}
+.tb-rank.r3{color:#cd7f32;text-shadow:0 0 10px rgba(205,127,50,.4);}
+.tb-rank.rn{color:var(--muted);font-size:16px;}
+.tb-info{flex:1;min-width:0;}
+.tb-name{font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:700;color:var(--text);}
+.tb-meta{font-size:11px;color:var(--muted);margin-top:1px;}
+.tb-price{
+  font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;
+  color:var(--gold);text-align:right;flex-shrink:0;
+  text-shadow:0 0 14px rgba(245,197,24,.3);
+}
+.tb-empty{text-align:center;color:var(--muted);padding:48px 20px;font-size:15px;}
+.tb-summary{
+  display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:14px;
+  border-bottom:1px solid var(--border);
+}
+.tb-sum-pill{
+  padding:5px 14px;border-radius:20px;font-size:12px;font-weight:700;
+  background:rgba(255,255,255,.04);border:1px solid var(--border);
+}
+
+@media(max-width:900px){
+  html,body{overflow:auto;height:auto;}
+  .app{height:auto;overflow:auto;}
+  .content{grid-template-columns:1fr!important;height:auto;padding:8px;}
+  .tpanel{height:auto;overflow:visible;}
+  #pImg{max-height:220px;}
+}
+
+/* ══ PROJECTOR MODE ═══════════════════════════════════ */
+#projView{display:none;position:fixed;inset:0;z-index:20000;background:#060c1a;flex-direction:column;overflow:hidden;animation:pfade .4s ease-out;}
+@keyframes pfade{from{opacity:0}to{opacity:1}}
+#projView.on{display:flex;}
+.pj-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:10px 28px;background:linear-gradient(90deg,#0a1428,#0c1e3c,#0a1428);border-bottom:2px solid rgba(245,197,24,.22);}
+.pj-title{font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--gold);letter-spacing:2px;}
+.pj-stats{display:flex;gap:8px;}
+.pj-stat{display:flex;flex-direction:column;align-items:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:4px 16px;min-width:64px;}
+.pj-sv{font-family:'Rajdhani',sans-serif;font-size:24px;font-weight:700;line-height:1;}
+.pj-sl{font-size:9px;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-top:1px;}
+.pj-exit{width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,61,90,.35);background:rgba(255,61,90,.1);color:var(--red);font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s;}
+.pj-exit:hover{background:rgba(255,61,90,.24);box-shadow:0 0 14px rgba(255,61,90,.3);}
+.pj-main{flex:1 1 0;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:0;}
+.pj-left{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 24px;gap:12px;border-right:1px solid rgba(255,255,255,.06);position:relative;}
+.pj-left::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 60% 50% at 50% 40%,rgba(245,197,24,.04),transparent 70%);}
+#pjImg{width:min(280px,36vh);height:min(280px,36vh);object-fit:contain;border-radius:16px;border:2px solid rgba(245,197,24,.18);box-shadow:0 12px 40px rgba(0,0,0,.6);}
+.pj-name{font-family:'Rajdhani',sans-serif;font-size:clamp(30px,3.8vw,56px);font-weight:700;color:#fff;text-align:center;line-height:1.1;text-shadow:0 2px 12px rgba(0,0,0,.5);}
+.pj-role{font-family:'Rajdhani',sans-serif;font-size:clamp(13px,1.4vw,19px);font-weight:700;letter-spacing:4px;text-transform:uppercase;color:var(--cyan);padding:clamp(5px,0.8vh,10px) clamp(16px,2vw,28px);border-radius:30px;background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.22);}
+.pj-tw{position:relative;width:clamp(80px,9vw,116px);height:clamp(80px,9vw,116px);}
+.pj-tw svg{position:absolute;top:0;left:0;transform:rotate(-90deg);width:100%;height:100%;}
+.pj-tt{fill:none;stroke:rgba(255,255,255,.07);stroke-width:6;}
+.pj-tf{fill:none;stroke:var(--gold);stroke-width:6;stroke-linecap:round;stroke-dasharray:283;stroke-dashoffset:0;transition:stroke-dashoffset .9s linear,stroke .3s;}
+.pj-ti{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.pj-tn{font-family:'Rajdhani',sans-serif;font-size:clamp(24px,3.2vw,42px);font-weight:700;color:var(--gold);line-height:1;}
+.pj-tl{font-size:9px;font-weight:700;color:var(--muted);letter-spacing:1px;}
+.pj-tw.warn .pj-tf{stroke:var(--red);}
+.pj-tw.warn .pj-tn{color:var(--red);animation:tp .5s infinite alternate;}
+.pj-right{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 28px;gap:14px;}
+.pj-bid-wrap{text-align:center;line-height:1;}
+.pj-bid-lbl{font-family:'Rajdhani',sans-serif;font-size:clamp(11px,1.1vw,15px);font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:2px;}
+.pj-bid{font-family:'Rajdhani',sans-serif;font-size:clamp(68px,9.5vw,124px);font-weight:700;color:var(--gold);line-height:1;text-shadow:0 0 40px rgba(245,197,24,.45),0 0 80px rgba(245,197,24,.18);}
+.pj-bid-unit{font-family:'Rajdhani',sans-serif;font-size:clamp(20px,2.8vw,36px);font-weight:600;color:var(--gold);opacity:.65;}
+.pj-incs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+.pj-inc{padding:9px 16px;border:2px solid rgba(0,212,255,.25);border-radius:11px;background:rgba(0,212,255,.07);color:var(--cyan);font-family:'Rajdhani',sans-serif;font-size:clamp(15px,1.8vw,22px);font-weight:700;cursor:pointer;transition:all .15s;letter-spacing:.5px;}
+.pj-inc:hover{background:rgba(0,212,255,.18);box-shadow:0 0 14px rgba(0,212,255,.28);transform:translateY(-2px);}
+/* projector auto-mode bar */
+.pj-auto-bar{
+  display:none;align-items:center;justify-content:center;
+  gap:clamp(6px,1vw,14px);
+  padding:clamp(8px,1.2vh,14px) clamp(16px,2vw,28px);
+  border-radius:12px;
+  background:rgba(0,230,118,.08);
+  border:1.5px solid rgba(0,230,118,.28);
+  width:100%;
+}
+.pj-auto-bar.on{display:flex;}
+.pj-auto-icon{font-size:clamp(20px,2.4vw,32px);}
+.pj-auto-txt{font-family:'Rajdhani',sans-serif;font-size:clamp(13px,1.5vw,20px);font-weight:700;color:rgba(0,230,118,.75);letter-spacing:1px;text-transform:uppercase;}
+.pj-auto-step{font-family:'Rajdhani',sans-serif;font-size:clamp(20px,2.6vw,36px);font-weight:700;color:var(--green);text-shadow:0 0 14px rgba(0,230,118,.45);}
+.pj-teams{display:grid;gap:7px;width:100%;}
+.pj-tbtn{padding:clamp(9px,1.3vh,16px) 10px;border:2px solid rgba(255,255,255,.09);border-radius:11px;background:rgba(255,255,255,.04);color:#fff;font-family:'Rajdhani',sans-serif;font-size:clamp(13px,1.6vw,20px);font-weight:700;cursor:pointer;transition:all .2s;position:relative;text-align:center;line-height:1.2;}
+.pj-tbtn:hover:not(:disabled){background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);}
+.pj-tbtn.sel{background:rgba(245,197,24,.16);border-color:var(--gold);color:var(--gold);box-shadow:0 0 22px rgba(245,197,24,.28);transform:scale(1.03);}
+.pj-tbtn:disabled{opacity:.22;cursor:not-allowed;}
+.pj-tbtn.no-bud{background:rgba(255,61,90,.05)!important;border-color:rgba(255,61,90,.18)!important;color:rgba(255,61,90,.38)!important;opacity:.32;cursor:not-allowed;}
+.pj-fbadge,.pj-bbadge{position:absolute;top:-7px;font-size:9px;font-weight:700;padding:2px 7px;border-radius:7px;pointer-events:none;}
+.pj-fbadge{background:var(--red);color:#fff;right:-7px;}
+.pj-bbadge{background:rgba(255,61,90,.85);color:#fff;left:-7px;}
+.pj-acts{display:flex;gap:10px;width:100%;}
+.pj-sold-btn,.pj-uns-btn{flex:1;padding:clamp(13px,1.8vh,20px);border:none;border-radius:13px;font-family:'Rajdhani',sans-serif;font-size:clamp(17px,2vw,26px);font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:1px;text-transform:uppercase;}
+.pj-sold-btn{background:linear-gradient(135deg,#00b248,#00e676);color:#000;box-shadow:0 4px 18px rgba(0,230,118,.28);}
+.pj-sold-btn:hover{transform:translateY(-3px);box-shadow:0 8px 26px rgba(0,230,118,.42);}
+.pj-uns-btn{background:linear-gradient(135deg,#c62828,#ff3d5a);color:#fff;box-shadow:0 4px 18px rgba(255,61,90,.26);}
+.pj-uns-btn:hover{transform:translateY(-3px);box-shadow:0 8px 26px rgba(255,61,90,.4);}
+/* projector sold splash */
+.pj-sold-splash{display:none;position:absolute;inset:0;z-index:50;background:rgba(0,0,0,.92);backdrop-filter:blur(12px);flex-direction:column;align-items:center;justify-content:center;animation:pfade .3s ease-out;}
+.pj-sold-splash.on{display:flex;}
+.pj-splash-card{display:flex;align-items:center;gap:clamp(24px,4vw,56px);background:rgba(10,20,42,.96);border:2px solid rgba(245,197,24,.38);border-radius:26px;padding:clamp(24px,4vh,44px) clamp(30px,5vw,64px);box-shadow:0 0 100px rgba(245,197,24,.18),0 40px 80px rgba(0,0,0,.7);position:relative;max-width:90vw;}
+.pj-splash-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,transparent,var(--gold),#ff9100,var(--gold),transparent);border-radius:26px 26px 0 0;}
+.pj-sp-photo{width:min(200px,26vw);height:min(260px,34vh);object-fit:contain;border-radius:14px;border:2px solid rgba(245,197,24,.28);box-shadow:0 8px 30px rgba(0,0,0,.5);flex-shrink:0;}
+.pj-sp-info{display:flex;flex-direction:column;gap:6px;min-width:240px;}
+.pj-sp-hammer{font-size:clamp(38px,5vw,62px);line-height:1;animation:hm .5s ease-out;}
+.pj-sp-name{font-family:'Rajdhani',sans-serif;font-size:clamp(26px,3.8vw,50px);font-weight:700;color:#fff;line-height:1.1;}
+.pj-sp-role{font-family:'Rajdhani',sans-serif;font-size:clamp(12px,1.3vw,17px);font-weight:700;color:var(--cyan);letter-spacing:3px;text-transform:uppercase;}
+.pj-sp-div{height:1px;background:rgba(255,255,255,.1);margin:4px 0;}
+.pj-sp-tolbl{font-size:clamp(10px,1.1vw,13px);font-weight:700;color:var(--muted);letter-spacing:2px;text-transform:uppercase;}
+.pj-sp-team{font-family:'Rajdhani',sans-serif;font-size:clamp(18px,2.6vw,34px);font-weight:700;color:var(--cyan);}
+.pj-sp-price{font-family:'Rajdhani',sans-serif;font-size:clamp(46px,6.5vw,84px);font-weight:700;color:var(--gold);line-height:1;text-shadow:0 0 36px rgba(245,197,24,.42);}
+.pj-sp-btns{display:flex;gap:10px;margin-top:6px;}
+.pj-sp-btns button{flex:1;padding:11px 18px;border:none;border-radius:40px;font-family:'Rajdhani',sans-serif;font-size:clamp(13px,1.5vw,17px);font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:1px;text-transform:uppercase;}
+.pj-sp-next{background:linear-gradient(135deg,#0d47a1,#1e88e5);color:#fff;}
+.pj-sp-next:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(30,136,229,.44);}
+.pj-sp-rand{background:rgba(255,145,0,.13);color:var(--orange);border:2px solid rgba(255,145,0,.28);}
+.pj-sp-rand:hover{background:rgba(255,145,0,.25);transform:translateY(-2px);}
+
+.pj-bar-btn{padding:7px 18px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.5px;}
+.pj-teams-btn{color:var(--green)!important;border-color:rgba(0,230,118,.3)!important;}
+.pj-teams-btn:hover,.pj-teams-btn.pj-panel-active{background:rgba(0,230,118,.12)!important;}
+.pj-bal-btn{color:var(--cyan)!important;border-color:rgba(0,212,255,.3)!important;}
+.pj-bal-btn:hover,.pj-bal-btn.pj-panel-active{background:rgba(0,212,255,.12)!important;}
+/* projector panel overlay */
+.pj-panel{display:none;position:fixed;inset:0;z-index:20100;background:rgba(0,0,0,.88);backdrop-filter:blur(10px);padding:20px;align-items:center;justify-content:center;animation:pfade .25s ease-out;}
+.pj-panel.on{display:flex;}
+.pj-panel-box{background:var(--surface);border:1px solid rgba(255,255,255,.1);border-radius:20px;width:100%;max-height:90%;overflow-y:auto;box-shadow:0 32px 80px rgba(0,0,0,.7);position:relative;}
+.pj-panel-box::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);border-radius:20px 20px 0 0;}
+.pj-panel-hd{display:flex;justify-content:space-between;align-items:center;padding:16px 24px 14px;border-bottom:1px solid var(--border);}
+.pj-panel-title{font-family:'Rajdhani',sans-serif;font-size:clamp(18px,2.2vw,26px);font-weight:700;color:var(--gold);letter-spacing:1px;}
+.pj-panel-close{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--muted);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s;}
+.pj-panel-close:hover{background:rgba(255,255,255,.12);color:var(--text);}
+.pj-panel-body{padding:20px 24px;}
+/* ══ PROJECTOR — TEAM SQUADS (premium, projector-scaled) ═══ */
+.pj-tl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(240px,22vw,320px),1fr));gap:clamp(10px,1.2vw,16px);}
+
+.pj-tl-card{
+  background:linear-gradient(160deg,var(--surface2) 0%,rgba(10,20,42,.95) 100%);
+  border-radius:clamp(10px,1.2vw,16px);border:1px solid var(--border);
+  border-top:3px solid var(--tc,var(--cyan));
+  overflow:hidden;display:flex;flex-direction:column;
+  transition:transform .2s,box-shadow .2s;
+}
+.pj-tl-card:hover{transform:translateY(-3px);box-shadow:0 12px 32px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.06);}
+
+.pj-tl-hd{padding:clamp(10px,1.2vh,16px) clamp(12px,1.4vw,18px) clamp(8px,1vh,12px);
+  display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
+.pj-tl-hd-left{min-width:0;}
+.pj-tl-team-nm{font-family:'Rajdhani',sans-serif;font-size:clamp(14px,1.6vw,22px);font-weight:700;
+  color:var(--tc,var(--cyan));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.5px;}
+.pj-tl-badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;}
+.pj-tl-badge-cap{display:inline-flex;align-items:center;gap:3px;font-size:clamp(9px,0.9vw,12px);font-weight:700;
+  padding:2px 7px;border-radius:20px;background:rgba(245,197,24,.1);color:var(--gold);border:1px solid rgba(245,197,24,.22);}
+.pj-tl-badge-own{display:inline-flex;align-items:center;gap:3px;font-size:clamp(9px,0.9vw,12px);font-weight:700;
+  padding:2px 7px;border-radius:20px;background:rgba(0,212,255,.08);color:var(--cyan);border:1px solid rgba(0,212,255,.18);}
+
+.pj-tl-prog-wrap{flex-shrink:0;text-align:right;}
+.pj-tl-prog-num{font-family:'Rajdhani',sans-serif;font-size:clamp(20px,2.4vw,32px);font-weight:700;
+  color:var(--tc,var(--cyan));line-height:1;}
+.pj-tl-prog-lbl{font-size:clamp(8px,0.8vw,11px);color:var(--muted);letter-spacing:.5px;text-transform:uppercase;}
+
+.pj-tl-prog-bar{height:3px;background:rgba(255,255,255,.06);border-radius:2px;margin:0 clamp(12px,1.4vw,18px) 0;}
+.pj-tl-prog-bar-f{height:100%;border-radius:2px;background:var(--tc,var(--cyan));transition:width .4s;}
+
+.pj-tl-purse-strip{
+  display:flex;gap:0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+  background:rgba(0,0,0,.18);
+}
+.pj-tl-ps-item{flex:1;display:flex;flex-direction:column;align-items:center;
+  padding:clamp(5px,0.7vh,9px) 4px;border-right:1px solid var(--border);}
+.pj-tl-ps-item:last-child{border-right:none;}
+.pj-tl-ps-val{font-family:'Rajdhani',sans-serif;font-size:clamp(12px,1.4vw,18px);font-weight:700;line-height:1;}
+.pj-tl-ps-lbl{font-size:clamp(7px,0.75vw,10px);color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin-top:2px;}
+
+.pj-tl-players{flex:1;padding:clamp(5px,0.6vh,8px) 0 clamp(6px,0.8vh,10px);}
+.pj-tl-player-row{
+  display:grid;grid-template-columns:1fr auto auto;align-items:center;
+  gap:6px;padding:clamp(3px,0.5vh,6px) clamp(12px,1.4vw,18px);transition:background .15s;
+}
+.pj-tl-player-row:hover{background:rgba(255,255,255,.03);}
+.pj-tl-player-row.cap-row{background:rgba(245,197,24,.04);}
+.pj-tl-pname{font-size:clamp(11px,1.2vw,15px);font-weight:600;color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pj-tl-pname.cap{color:var(--gold);}
+.pj-tl-role-chip{
+  font-size:clamp(7px,0.75vw,10px);font-weight:700;padding:2px 6px;border-radius:8px;
+  letter-spacing:.3px;text-transform:uppercase;white-space:nowrap;flex-shrink:0;
+}
+.pj-tl-pprice{font-family:'Rajdhani',sans-serif;font-size:clamp(11px,1.2vw,15px);
+  font-weight:700;color:var(--green);white-space:nowrap;flex-shrink:0;}
+.pj-tl-empty-row{display:flex;align-items:center;gap:8px;
+  padding:clamp(3px,0.4vh,5px) clamp(12px,1.4vw,18px);}
+.pj-tl-empty-dot{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.1);flex-shrink:0;}
+.pj-tl-empty-lbl{font-size:clamp(10px,1vw,13px);color:rgba(255,255,255,.1);font-style:italic;}
+
+/* ══ PROJECTOR — PURSE & BALANCE (premium, projector-scaled) ═ */
+.pj-bal-summary{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(8px,1vw,12px);
+  padding:0 0 clamp(12px,1.4vh,18px);margin-bottom:clamp(12px,1.4vh,18px);
+  border-bottom:1px solid var(--border);
+}
+.pj-bal-sum-card{
+  background:var(--surface2);border-radius:10px;
+  padding:clamp(10px,1.2vh,16px) clamp(12px,1.4vw,18px);
+  border:1px solid var(--border);text-align:center;
+}
+.pj-bal-sum-val{font-family:'Rajdhani',sans-serif;font-size:clamp(18px,2.2vw,30px);font-weight:700;line-height:1;}
+.pj-bal-sum-lbl{font-size:clamp(8px,0.85vw,11px);color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin-top:3px;}
+
+.pj-bal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(190px,20vw,280px),1fr));gap:clamp(10px,1.2vw,14px);}
+
+.pj-bal-card{
+  background:linear-gradient(160deg,var(--surface2) 0%,rgba(10,20,42,.95) 100%);
+  border-radius:clamp(10px,1.2vw,16px);border:1px solid var(--border);
+  border-left:4px solid var(--tc,var(--cyan));
+  overflow:hidden;transition:transform .2s,box-shadow .2s;
+}
+.pj-bal-card:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(0,0,0,.4);}
+
+.pj-bal-card-top{padding:clamp(10px,1.2vh,16px) clamp(12px,1.4vw,18px) clamp(8px,1vh,12px);}
+.pj-bal-team{font-family:'Rajdhani',sans-serif;font-size:clamp(12px,1.4vw,18px);font-weight:700;
+  color:var(--tc,var(--cyan));letter-spacing:.5px;margin-bottom:clamp(6px,0.8vh,10px);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pj-bal-main-row{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-bottom:clamp(6px,0.8vh,10px);}
+.pj-bal-lbl-sm{font-size:clamp(8px,0.8vw,10px);color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px;}
+.pj-bal-amt{font-family:'Rajdhani',sans-serif;font-size:clamp(24px,3vw,40px);font-weight:700;line-height:1;}
+.pj-bal-squad-pill{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px 9px;border-radius:20px;
+  background:rgba(255,255,255,.05);border:1px solid var(--border);
+  font-size:clamp(10px,1.1vw,14px);font-weight:700;color:var(--text);
+}
+.pj-bal-breakdown{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);}
+.pj-bal-bd-item{background:var(--surface2);padding:clamp(5px,0.7vh,9px) clamp(8px,1vw,12px);text-align:center;}
+.pj-bal-bd-val{font-family:'Rajdhani',sans-serif;font-size:clamp(12px,1.4vw,18px);font-weight:700;line-height:1;}
+.pj-bal-bd-lbl{font-size:clamp(7px,0.75vw,10px);color:var(--muted);letter-spacing:.4px;text-transform:uppercase;margin-top:2px;}
+.pj-bal-bar-wrap{padding:clamp(8px,0.9vh,12px) clamp(12px,1.4vw,18px) clamp(10px,1.1vh,14px);}
+.pj-bal-bar-labels{display:flex;justify-content:space-between;font-size:clamp(8px,0.8vw,10px);color:var(--muted);margin-bottom:4px;}
+.pj-bal-bar{height:6px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden;display:flex;}
+.pj-bal-bar-spent{height:100%;border-radius:4px 0 0 4px;transition:width .5s;}
+.pj-bal-bar-reserve{height:100%;border-radius:0;transition:width .5s;opacity:.45;}
+.pj-bal-footer{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:clamp(6px,0.8vh,10px) clamp(12px,1.4vw,18px);
+  background:rgba(0,0,0,.2);border-top:1px solid var(--border);
+}
+.pj-bal-maxbid-lbl{font-size:clamp(8px,0.8vw,10px);color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+.pj-bal-maxbid-val{font-family:'Rajdhani',sans-serif;font-size:clamp(13px,1.5vw,19px);font-weight:700;}
+
+.t-proj{color:#ff80ab!important;border-color:rgba(255,128,171,.3)!important;}
+.t-proj:hover{background:rgba(255,128,171,.07)!important;}
+.t-proj.proj-on{background:rgba(255,128,171,.18)!important;border-color:#ff80ab!important;box-shadow:0 0 10px rgba(255,128,171,.28)!important;}
+
+/* ══ CONN PILL (in header) ═══════════════════════════ */
+.conn-pill{
+  display:flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;
+  background:rgba(255,255,255,.04);border:1px solid var(--border);
+  font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap;flex-shrink:0;
+}
+.cdot{width:6px;height:6px;border-radius:50%;background:var(--muted);transition:.3s;flex-shrink:0;}
+.cdot.live{background:var(--green);box-shadow:0 0 5px rgba(0,230,118,.6);animation:lpulse 2s infinite;}
+
+/* ══ VIEWER BADGE & LOCK ════════════════════════════ */
+.vbadge{
+  font-family:'Rajdhani',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;
+  padding:3px 10px;border-radius:20px;background:rgba(0,212,255,.1);
+  color:var(--cyan);border:1px solid rgba(0,212,255,.25);text-transform:uppercase;flex-shrink:0;
+}
+body.viewer-mode .btn-sold,
+body.viewer-mode .btn-unsold,
+body.viewer-mode #bidBtns,
+body.viewer-mode #teamBtns,
+body.viewer-mode #secBtns,
+body.viewer-mode .base-btn,
+body.viewer-mode .auto-mode-bar,
+body.viewer-mode select#roleFilter,
+body.viewer-mode select#playerJump,
+body.viewer-mode button[onclick="randomPlayer()"],
+body.viewer-mode #moreBtn{pointer-events:none!important;opacity:.22!important;}
+body.viewer-mode button[onclick="openConfig()"].t-gold,
+body.viewer-mode .btn-cfg-login{display:none!important;}
+
+/* ── Viewer: lock ALL projector controls ─────────────────── */
+body.viewer-mode #pjIncs,
+body.viewer-mode #pjTeams button,
+body.viewer-mode .pj-sold-btn,
+body.viewer-mode .pj-uns-btn,
+body.viewer-mode .pj-sp-btns,
+body.viewer-mode #pjTimerBox,
+body.viewer-mode .pj-auto-bar{ pointer-events:none!important; opacity:.2!important; }
+/* Hide exit-projector button for viewers so they stay in projector */
+body.viewer-mode .pj-exit{ display:none!important; }
+
+/* Top Bids btn in projector bar */
+.pj-topbid-btn{color:var(--gold)!important;border-color:rgba(245,197,24,.3)!important;}
+.pj-topbid-btn:hover,.pj-topbid-btn.pj-panel-active{background:rgba(245,197,24,.12)!important;}
+
+/* ── pin shake animation ── */
+.pin-shake{animation:shake .35s ease-in-out;}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+</style>
+</head>
+<body>
+
+<!-- ════ LOGIN ════════════════════════════════════════════ -->
+<div id="loginPage">
+  <div class="field-lines"></div>
+
+  <!-- Corner info button -->
+  <div class="lp-corner-btns">
+    <button class="lp-icon-btn info-btn" onclick="openInfoModal()" title="How it works">ℹ</button>
+  </div>
+
+  <!-- ── STAGE 1: Big Banner + Enter Button ── -->
+  <div class="lp-banner" id="lpBanner">
+    <img src="images/APL.jpg" alt="Cricket Auction"
+      onerror="this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns%3D%22http%3A//www.w3.org/2000/svg%22 width%3D%22640%22 height%3D%22220%22 style%3D%22background%3A%230d1f40%3Bborder-radius%3A18px%22%3E%3Ctext x%3D%2250%25%22 y%3D%2250%25%22 dominant-baseline%3D%22middle%22 text-anchor%3D%22middle%22 fill%3D%22%23f5c518%22 font-size%3D%2236%22 font-family%3D%22Georgia%22%3E%F0%9F%8F%8F+Cricket+Auction%3C/text%3E%3C/svg%3E'">
+    <div class="lp-banner-glow"></div>
+  </div>
+
+  <div class="lp-enter-wrap" id="lpEnterWrap">
+    <button class="btn-enter-auction" onclick="expandLoginForm()">🏏 Enter Auction</button>
+    <span class="lp-enter-sub">
+      <span class="lp-enter-sub-dot"></span>
+      Live · Real-time · Free
+    </span>
+  </div>
+
+  <!-- ── STAGE 2: Form Card (hidden until Enter Auction clicked) ── -->
+  <div class="lp-card" id="lpCard">
+    <div class="lp-head" onclick="openInfoModal()" title="How it works">
+      <span class="lp-head-title" style="display:flex;align-items:center;gap:7px;">
+        Live Auction Room
+        <span style="font-size:11px;opacity:.5;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:0;text-transform:none;color:var(--cyan);">ℹ How it works</span>
+      </span>
+      <span class="lp-live-badge"><span class="lp-live-dot"></span>ONLINE</span>
+    </div>
+
+    <div class="lp-body">
+      <!-- Room ID -->
+      <div class="lp-field">
+        <label class="lp-label">
+          Room ID
+          <span class="lp-label-tag">Everyone uses the same one</span>
+        </label>
+        <div class="lp-input-row">
+          <input class="lp-input" id="roomId" type="text"
+            placeholder="e.g. APL2026" maxlength="40"
+            onkeydown="if(event.key==='Enter')tryHost()">
+          <button class="lp-dice" onclick="genRoom()" title="Generate random Room ID">🎲</button>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <div class="lp-divider">
+        <div class="lp-divider-line"></div>
+        <span class="lp-divider-txt">Host PIN</span>
+        <div class="lp-divider-line"></div>
+      </div>
+
+      <!-- PIN -->
+      <div class="lp-field">
+        <label class="lp-label">
+          Host PIN
+          <span class="lp-label-tag host-tag">Viewers leave empty</span>
+        </label>
+        <input class="lp-input pin-style" id="hostPin" type="password"
+          placeholder="Secret PIN — Hosts only" maxlength="20"
+          onkeydown="if(event.key==='Enter')tryHost()">
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="lp-actions">
+        <button class="lp-btn lp-btn-host" onclick="tryHost()">
+          ⚡ HOST
+          <small>Auctioneer · PIN required</small>
+        </button>
+        <button class="lp-btn lp-btn-view" onclick="joinViewer()">
+          👁 VIEWER
+          <small>Team owner · No PIN</small>
+        </button>
+      </div>
+
+      <!-- Status -->
+      <div class="lp-status" id="loginStatus">
+        <span class="ldot" id="loginDot"></span>
+        <span id="loginTxt">Enter Room ID — Host needs PIN, Viewers don't</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ INFO MODAL ════════════════════════════════════════ -->
+<div class="info-overlay" id="infoModal" onclick="if(event.target===this)closeInfoModal()">
+  <div class="info-box">
+    <div class="info-hd">
+      <span class="info-hd-title">📡 How Live Sync Works</span>
+      <button class="info-close" onclick="closeInfoModal()">✕</button>
+    </div>
+    <div class="info-body">
+      <div class="info-step">
+        <span class="info-num">1</span>
+        <span class="info-text"><b style="color:var(--orange)">Auctioneer</b> — type any Room ID (e.g. <b style="color:var(--cyan)">APL2026</b>), enter your secret PIN, press <b style="color:var(--orange)">⚡ HOST</b></span>
+      </div>
+      <div class="info-step">
+        <span class="info-num">2</span>
+        <span class="info-text"><b style="color:var(--gold)">Team owners</b> — type the <b style="color:var(--cyan)">exact same Room ID</b>, leave PIN empty, press <b style="color:var(--cyan)">👁 VIEWER</b></span>
+      </div>
+      <div class="info-step">
+        <span class="info-num">3</span>
+        <span class="info-text">Wait ~5 seconds for the <b style="color:var(--green)">🟢 Live</b> dot in the header — everyone is connected!</span>
+      </div>
+      <div class="info-step">
+        <span class="info-num">4</span>
+        <span class="info-text">Every bid, sale &amp; squad change the Host makes <b style="color:var(--green)">instantly appears</b> on all Viewer screens. Viewers are read-only.</span>
+      </div>
+      <div class="info-footer">✅ No account · No setup · Works on any device · Free forever</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ APP ══════════════════════════════════════════════ -->
+<div class="app" id="mainApp">
+
+  <header class="hdr">
+    <img src="images/APL.jpg" alt="Logo" onerror="this.style.display='none'">
+    <div class="hdr-title" id="appTitle">🏏 Cricket Auction</div>
+    <div class="hdr-stats" id="hdrStats"></div>
+    <div class="conn-pill" id="connPill"><span class="cdot" id="connDot"></span><span id="connLabel">Offline</span></div>
+    <span class="vbadge" id="vbadge" style="display:none">👁 VIEWER</span>
+  </header>
+
+  <div class="toolbar">
+    <select id="roleFilter" onchange="applyFilter()">
+      <option value="ALL">Roles</option>
+      <option>Batsman</option><option>Bowler</option>
+      <option>All-Rounder</option><option>Wicket-Keeper</option>
+    </select>
+    <select id="playerJump" onchange="jumpPlayer()"></select>
+    <button class="tbtn" onclick="randomPlayer()">🎲 Random</button>
+    <div class="tdiv"></div>
+    <button class="tbtn t-green" onclick="toggleTeamListModal()">📋 Teams</button>
+    <button class="tbtn t-cyan" onclick="openBalanceModal()">💰 Balances</button>
+    <button class="tbtn t-gold" onclick="openTopBids()">🏆 Top Bids</button>
+    <div class="tdiv"></div>
+    <button class="tbtn t-gold" onclick="openConfig()">⚙</button>
+    <button class="tbtn t-proj" id="projBtn" onclick="toggleProjector()">🎥 Projector</button>
+    <button class="tbtn t-purple" id="moreBtn" onclick="toggleMore()">⋯ More ▾</button>
+    <div class="sec-btns" id="secBtns">
+      <div class="tdiv"></div>
+      <button class="tbtn" onclick="undoLastSale()">↩ Sold</button>
+      <button class="tbtn" onclick="undoUnsold()">↩ Unsold</button>
+      <button class="tbtn" onclick="bringBackUnsold()">🔄 Unsold Back</button>
+      <button class="tbtn" onclick="exportExcel()">⬇ Export</button>
+      <button class="tbtn" onclick="toggleFullScreen()">📺 Fullscreen</button>
+      <button class="tbtn t-red" onclick="resetAuction()">🗑 Reset</button>
+    </div>
+  </div>
+
+  <div class="content show-teams" id="mainContent">
+
+    <!-- AUCTION PANEL -->
+    <div class="a-panel">
+      <div class="atop">
+        <div class="role-pill" id="pRole">ROLE</div>
+        <div class="timer-wrap" id="timerBox" onclick="toggleTimer()" title="Click to pause / resume">
+          <svg width="58" height="58" viewBox="0 0 58 58">
+            <circle class="t-track" cx="29" cy="29" r="26"/>
+            <circle class="t-fill" id="timerRing" cx="29" cy="29" r="26"/>
+          </svg>
+          <div class="t-inner">
+            <span class="t-num" id="time">60</span>
+            <span class="t-lbl" id="timerLbl">SEC</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pimg-wrap">
+        <img id="pImg" src="" alt="Player"
+          onerror="this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns%3D%22http%3A//www.w3.org/2000/svg%22 width%3D%22200%22 height%3D%22260%22 style%3D%22background%3A%230d1730%22%3E%3Ctext x%3D%2250%25%22 y%3D%2250%25%22 dominant-baseline%3D%22middle%22 text-anchor%3D%22middle%22 fill%3D%22%236b7a9f%22 font-size%3D%2214%22%3ENo+Photo%3C/text%3E%3C/svg%3E'">
+      </div>
+
+      <div class="pmeta">
+        <div id="pName">Loading...</div>
+        <div class="bid-row">
+          <span class="bid-unit" id="bidPre">₹</span>
+          <span class="bid-num"><span id="bidDisplay">0</span></span>
+          <span class="bid-unit" id="bidSuf">L</span>
+          <button class="base-btn" onclick="resetCurrentBid()">↺ BASE</button>
+        </div>
+      </div>
+
+      <div class="bid-btns" id="bidBtns"></div>
+      <div class="auto-mode-bar" id="autoModeBar">
+        <span>⚡ AUTO INCREMENT</span>
+        <strong id="autoModeStep">+1</strong>
+        <span>per team click</span>
+      </div>
+      <div class="tbtn-grid" id="teamBtns"></div>
+
+      <div class="act-row">
+        <button class="btn-sold" onclick="sell()">✅ SOLD</button>
+        <button class="btn-unsold" onclick="markUnsold()">✗ UNSOLD</button>
+      </div>
+    </div>
+
+    <!-- TEAM CARDS -->
+    <div class="tpanel" id="teamsPanel"></div>
+  </div>
+
+  <div class="footer" id="footerBar"></div>
+</div>
+
+<!-- ════ SOLD MODAL ═══════════════════════════════════════ -->
+<div id="soldModal">
+  <div class="sold-box">
+    <span class="sold-icon">🔨</span>
+    <img id="modalPImg" src=""
+      onerror="this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns%3D%22http%3A//www.w3.org/2000/svg%22 width%3D%22150%22 height%3D%22150%22 style%3D%22background%3A%230d1730%22%3E%3C/svg%3E'">
+    <div id="modalPName">PLAYER NAME</div>
+    <div id="modalPRole">ROLE</div>
+    <div class="sold-team-box">
+      <div class="sold-to">Purchased By</div>
+      <div id="modalTName">TEAM</div>
+      <div id="modalPrice">₹ 0 L</div>
+    </div>
+    <div class="sold-acts">
+      <button id="modalNextBtn" onclick="modalNext()">➡ Next Player</button>
+      <button id="modalRandomBtn" onclick="modalRandom()">🎲 Random</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ TEAM LIST MODAL ══════════════════════════════════ -->
+<div class="overlay" id="teamListModal">
+  <div class="obox" style="max-width:1100px">
+    <div class="ohd">
+      <h2>📋 Team Squads</h2>
+      <div id="tlSummary" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:11px;font-weight:700;color:var(--muted);"></div>
+      <button class="ocl" onclick="closeTeamListModal()">✕</button>
+    </div>
+    <div class="obody"><div class="tl-grid" id="tlContent"></div></div>
+  </div>
+</div>
+
+<!-- ════ BALANCE MODAL ════════════════════════════════════ -->
+<div class="overlay" id="balanceModal">
+  <div class="obox" style="max-width:960px">
+    <div class="ohd"><h2>💰 Purse & Balance</h2><button class="ocl" onclick="closeBalanceModal()">✕</button></div>
+    <div class="obody">
+      <div class="bal-summary" id="balSummary"></div>
+      <div class="bal-grid" id="balContent"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ TOP BIDS MODAL ═══════════════════════════════════ -->
+<div class="overlay" id="topBidsModal">
+  <div class="obox" style="max-width:660px">
+    <div class="ohd">
+      <h2>🏆 Biggest Deals of the Season</h2>
+      <button class="ocl" onclick="closeTopBids()">✕</button>
+    </div>
+    <div class="obody">
+      <div id="topBidsSummary" class="tb-summary"></div>
+      <div id="topBidsContent" class="tb-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ CONFIG MODAL ═════════════════════════════════════ -->
+<div class="overlay" id="configModal">
+  <div class="obox" style="max-width:760px">
+    <div class="ohd"><h2>⚙ Configuration</h2><button class="ocl" onclick="closeConfig()">✕</button></div>
+    <div class="obody">
+      <div class="cfg-tabs">
+        <button class="cfg-tab on" onclick="switchTab('basic')">🏏 Basic</button>
+        <button class="cfg-tab" onclick="switchTab('players')">👤 Players</button>
+        <button class="cfg-tab" onclick="switchTab('teams')">🏆 Teams</button>
+        <button class="cfg-tab" onclick="switchTab('display')">🎨 Display</button>
+      </div>
+      <div class="cfg-tc on" id="tab-basic">
+        <div class="cfg-row">
+          <div class="cfg-f"><label>Number of Teams</label><input type="number" id="cfg-numTeams" min="2" max="20" value="6" onchange="updateTeamCfg()"></div>
+          <div class="cfg-f"><label>Squad Size (incl. Captain)</label><input type="number" id="cfg-squadSize" min="2" max="25" value="9"></div>
+          <div class="cfg-f"><label>Purse Per Team</label><input type="number" id="cfg-purse" min="1" value="500"></div>
+          <div class="cfg-f"><label>Default Base Price</label><input type="number" id="cfg-basePrice" min="1" value="20"></div>
+          <div class="cfg-f"><label>Timer Length</label>
+            <select id="cfg-timer">
+              <option value="15">15 sec</option><option value="30">30 sec</option>
+              <option value="45">45 sec</option><option value="60" selected>60 sec</option>
+              <option value="90">90 sec</option><option value="120">2 min</option>
+            </select></div>
+          <div class="cfg-f"><label>Auction Title</label><input type="text" id="cfg-title" value="🏏 Cricket Auction 2026"></div>
+        </div>
+        <div class="cfg-row">
+          <div class="cfg-f"><label>Bid Increment Mode</label>
+            <select id="cfg-bidMode" onchange="toggleBidModeFields()">
+              <option value="manual">Manual — +5 / +10 / +20 buttons</option>
+              <option value="auto">Auto — click team to raise bid</option>
+            </select>
+            <span class="cfg-hint">Auto: each team-click raises bid by the fixed step below.</span>
+          </div>
+          <div class="cfg-f cfg-bidmode-manual" id="cfgManualRow"><label>Bid Increments (comma-separated)</label>
+            <input type="text" id="cfg-bidInc" value="5,10,20,50">
+            <span class="cfg-hint">e.g. 5,10,20,50</span></div>
+          <div class="cfg-f cfg-bidmode-auto" id="cfgAutoRow" style="display:none"><label>Auto Increment Step (per click)</label>
+            <input type="number" id="cfg-autoInc" min="1" value="1">
+            <span class="cfg-hint">Bid rises by this amount each time a team is clicked.</span></div>
+          <div class="cfg-f"><label>Random Player Selection</label>
+            <select id="cfg-random"><option value="false">Off – Sequential</option><option value="true">On – Random</option></select></div>
+        </div>
+      </div>
+      <div class="cfg-tc" id="tab-players">
+        <p class="cfg-sec">Player List</p>
+        <div class="cfg-f">
+          <label>One per line: Name, Role, ImagePath, BasePrice</label>
+          <textarea id="cfg-players" placeholder="Rahul Sharma, Batsman, images/rahul.jpg, 20"></textarea>
+          <span class="cfg-hint">Role: Batsman / Bowler / All-Rounder / Wicket-Keeper</span>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px;">
+          <button onclick="loadDefPlayers()" style="padding:6px 13px;border:1px solid rgba(0,212,255,.28);border-radius:8px;background:rgba(0,212,255,.07);color:var(--cyan);font-weight:700;cursor:pointer;font-size:12px;font-family:'DM Sans',sans-serif;">📂 APL Defaults</button>
+          <button onclick="clearPlayers()" style="padding:6px 13px;border:1px solid rgba(255,61,90,.28);border-radius:8px;background:rgba(255,61,90,.06);color:var(--red);font-weight:700;cursor:pointer;font-size:12px;font-family:'DM Sans',sans-serif;">🗑 Clear</button>
+        </div>
+      </div>
+      <div class="cfg-tc" id="tab-teams">
+        <p class="cfg-sec">Team Names, Captains & Owners</p>
+        <p style="font-size:11px;color:var(--muted);margin-bottom:10px;">Set team count in Basic tab.</p>
+        <div id="teamCfgWrap"></div>
+      </div>
+      <div class="cfg-tc" id="tab-display">
+        <div class="cfg-row">
+          <div class="cfg-f"><label>Currency Format</label>
+            <select id="cfg-currency"><option value="rupees">₹ Rupees</option><option value="points">Points</option></select></div>
+          <div class="cfg-f">
+            <label>Bid Amount Unit</label>
+            <select id="cfg-unit">
+              <option value="thousand">Thousand  — ₹ K  (e.g. ₹ 20K)</option>
+              <option value="lac"      >Lakh      — ₹ L  (e.g. ₹ 20L → auto ₹ 1Cr 50L)</option>
+              <option value="crore"   >Crore     — ₹ Cr (e.g. ₹ 2Cr)</option>
+            </select>
+            <span class="cfg-hint">Choose the denomination your bid amounts represent.</span>
+          </div>
+          <div class="cfg-f"><label>Default Team Panel</label>
+            <select id="cfg-showTP"><option value="true">Show Team Cards</option><option value="false">Hide Team Cards</option></select></div>
+          <div class="cfg-f"><label>Team Cards Columns</label>
+            <select id="cfg-cols"><option value="1">1 col</option><option value="2" selected>2 cols</option><option value="3">3 cols</option></select></div>
+          <div class="cfg-f"><label>Team Cards Rows</label>
+            <select id="cfg-rows"><option value="2">2 rows</option><option value="3" selected>3 rows</option><option value="4">4 rows</option><option value="auto">Auto</option></select></div>
+        </div>
+      </div>
+
+      <!-- PIN CHANGE SECTION (only visible to host who is already inside the app) -->
+      <div style="margin-top:16px;padding:14px 16px;background:rgba(255,61,90,.05);border:1px solid rgba(255,61,90,.18);border-radius:12px;">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;color:var(--red);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;">🔐 Change Host PIN</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;">
+          <div class="cfg-f" style="margin:0">
+            <label>New PIN</label>
+            <input type="password" id="cfg-newPin" placeholder="Enter new PIN" style="letter-spacing:3px;">
+          </div>
+          <div class="cfg-f" style="margin:0">
+            <label>Confirm PIN</label>
+            <input type="password" id="cfg-confirmPin" placeholder="Repeat new PIN" style="letter-spacing:3px;">
+          </div>
+          <button onclick="changePin()" style="padding:9px 14px;border-radius:8px;border:1px solid rgba(255,61,90,.35);background:rgba(255,61,90,.1);color:var(--red);font-weight:700;cursor:pointer;font-size:12px;font-family:'DM Sans',sans-serif;white-space:nowrap;align-self:end;margin-bottom:1px;">🔒 Update PIN</button>
+        </div>
+        <div id="pinChangeStatus" style="font-size:11px;color:var(--muted);margin-top:6px;"></div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px;font-style:italic;">After changing the PIN, reload the file — the new PIN is saved in your browser for this device only. Share the new PIN privately with yourself.</div>
+      </div>
+
+      <div class="cfg-acts">
+        <button class="ca-save" onclick="saveConfig()">✅ Save & Apply</button>
+        <button class="ca-reset" onclick="loadDefCfg()">🔄 Defaults</button>
+        <button class="ca-cancel" onclick="closeConfig()">✕ Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ════ PROJECTOR VIEW ═══════════════════════════════════ -->
+<div id="projView">
+  <!-- top bar -->
+  <div class="pj-bar">
+    <div class="pj-title" id="pjTitle">🏏 Cricket Auction</div>
+    <div class="pj-stats" id="pjStats"></div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <!-- conn pill duplicated here for viewer visibility -->
+      <div class="conn-pill" id="pjConnPill"><span class="cdot" id="pjConnDot"></span><span id="pjConnLabel">Offline</span></div>
+      <span class="vbadge" id="pjVbadge" style="display:none">👁 VIEWER</span>
+      <button class="pj-bar-btn pj-topbid-btn" onclick="openTopBids()">🏆 Top Bids</button>
+      <button class="pj-bar-btn pj-teams-btn" onclick="togglePjPanel('teams')">📋 Teams</button>
+      <button class="pj-bar-btn pj-bal-btn" onclick="togglePjPanel('balance')">💰 Balance</button>
+      <button class="pj-exit" onclick="toggleProjector()" title="Exit Projector Mode">✕</button>
+    </div>
+  </div>
+
+  <!-- main 2-col layout -->
+  <div class="pj-main" style="position:relative;">
+
+    <!-- LEFT: photo + name + role + timer -->
+    <div class="pj-left">
+      <img id="pjImg" src="" alt="Player"
+        onerror="this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns%3D%22http%3A//www.w3.org/2000/svg%22 width%3D%22200%22 height%3D%22200%22 style%3D%22background%3A%230d1730%22%3E%3Ctext x%3D%2250%25%22 y%3D%2250%25%22 dominant-baseline%3D%22middle%22 text-anchor%3D%22middle%22 fill%3D%22%236b7a9f%22 font-size%3D%2214%22%3ENo+Photo%3C/text%3E%3C/svg%3E'">
+      <div class="pj-name" id="pjName">—</div>
+      <div class="pj-role role-pill" id="pjRole">ROLE</div>
+      <!-- large timer -->
+      <div class="pj-tw" id="pjTimerBox" onclick="toggleTimer()" title="Click to pause / resume" style="cursor:pointer;user-select:none;">
+        <svg viewBox="0 0 90 90">
+          <circle class="pj-tt" cx="45" cy="45" r="40"/>
+          <circle class="pj-tf" id="pjTimerRing" cx="45" cy="45" r="40"/>
+        </svg>
+        <div class="pj-ti">
+          <span class="pj-tn" id="pjTime">60</span>
+          <span class="pj-tl">SEC</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: bid + teams + actions -->
+    <div class="pj-right">
+      <div class="pj-bid-wrap">
+        <div class="pj-bid-lbl">CURRENT BID</div>
+        <div><span class="pj-bid-unit" id="pjBidPre">₹</span><span class="pj-bid" id="pjBid">0</span><span class="pj-bid-unit" id="pjBidSuf">L</span></div>
+      </div>
+      <div class="pj-incs" id="pjIncs"></div>
+      <div class="pj-auto-bar" id="pjAutoBar">
+        <span class="pj-auto-icon">⚡</span>
+        <span class="pj-auto-txt">AUTO INCREMENT</span>
+        <strong class="pj-auto-step" id="pjAutoStep">+1</strong>
+        <span class="pj-auto-txt">per team click</span>
+      </div>
+      <div class="pj-teams" id="pjTeams"></div>
+      <div class="pj-acts">
+        <button class="pj-sold-btn" onclick="sell()">✅ SOLD</button>
+        <button class="pj-uns-btn" onclick="markUnsold()">✗ UNSOLD</button>
+      </div>
+    </div>
+
+    <!-- SOLD SPLASH (inside projector view) -->
+    <div class="pj-sold-splash" id="pjSoldSplash">
+      <div class="pj-splash-card">
+        <img class="pj-sp-photo" id="pjSpPhoto" src="">
+        <div class="pj-sp-info">
+          <span class="pj-sp-hammer">🔨</span>
+          <div class="pj-sp-name" id="pjSpName"></div>
+          <div class="pj-sp-role" id="pjSpRole"></div>
+          <div class="pj-sp-div"></div>
+          <div class="pj-sp-tolbl">Purchased By</div>
+          <div class="pj-sp-team" id="pjSpTeam"></div>
+          <div class="pj-sp-price" id="pjSpPrice"></div>
+          <div class="pj-sp-btns">
+            <button class="pj-sp-next" onclick="modalNext()">➡ Next Player</button>
+            <button class="pj-sp-rand" onclick="modalRandom()">🎲 Random</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  <!-- PROJECTOR PANEL OVERLAY -->
+  <div class="pj-panel" id="pjPanel">
+    <div class="pj-panel-box">
+      <div class="pj-panel-hd">
+        <span class="pj-panel-title" id="pjPanelTitle">Teams</span>
+        <button class="pj-panel-close" onclick="closePjPanel()">&#x2715;</button>
+      </div>
+      <div class="pj-panel-body" id="pjPanelBody"></div>
+    </div>
+  </div>
+
+  </div>
+</div>
+
+<div id="toast"></div>
+<audio id="gong"><source src="https://actions.google.com/sounds/v1/alarms/digital_watch_alarm_long.ogg" type="audio/ogg"></audio>
+<audio id="hammerSound"><source src="https://www.myinstants.com/media/sounds/auction-hammer-sound-effect.mp3" type="audio/mpeg"></audio>
+
+<script>
+/* ═══════════════════════════════════════ DEFAULT DATA */
+const DEFAULT_PLAYERS=[
+  {name:"Akshay Khade",role:"Batsman",img:"images/akshay.jpg",base:20},
+  {name:"Shashank Shirishkar",role:"All-Rounder",img:"images/shashank.jpg",base:20},
+  {name:"Tanuj More",role:"All-Rounder",img:"images/tanuj.jpg",base:20},
+  {name:"Vaibhav vengurlekar",role:"All-Rounder",img:"images/vaibhav.jpg",base:20},
+  {name:"Sujay Patil",role:"All-Rounder",img:"images/sujay.jpg",base:20},
+  {name:"Vipul Gandhi",role:"Batsman",img:"images/vipul.jpg",base:20},
+  {name:"Sagar Nasnodkar",role:"All-Rounder",img:"images/sagar.jpg",base:20},
+  {name:"Ritesh Zagade",role:"Batsman",img:"images/ritesh.jpg",base:20},
+  {name:"Vedant Kadrekar",role:"Batsman",img:"images/vedant.jpg",base:20},
+  {name:"Nishant Mandavkar",role:"Batsman",img:"images/nishant_m.jpg",base:20},
+  {name:"Shubham Kandarkar",role:"Bowler",img:"images/shubham.jpg",base:20},
+  {name:"Kunal kale",role:"Batsman",img:"images/kunal_k.jpg",base:20},
+  {name:"Swapnil Gade",role:"Batsman",img:"images/swapnil.jpg",base:20},
+  {name:"Shailesh Kocharekar",role:"Batsman",img:"images/shailesh_k.jpg",base:20},
+  {name:"Royson Oliver",role:"Batsman",img:"images/royson.jpg",base:20},
+  {name:"Arya Morajkar",role:"All-Rounder",img:"images/arya.jpg",base:20},
+  {name:"Rakesh Ambirkar",role:"Bowler",img:"images/rakesh.jpg",base:20},
+  {name:"Abhijit Sawant",role:"Batsman",img:"images/abhijit.jpg",base:20},
+  {name:"Prathamesh Joijode",role:"Batsman",img:"images/prathamesh_j.jpg",base:20},
+  {name:"Sanjay Mahadik",role:"Batsman",img:"images/sanjay.jpg",base:20},
+  {name:"Nikhil Mahajan",role:"All-Rounder",img:"images/nikhil.jpg",base:20},
+  {name:"Anuj Sadaye",role:"Bowler",img:"images/anuj.jpg",base:20},
+  {name:"Abhay Anavkar",role:"Batsman",img:"images/abhay.jpg",base:20},
+  {name:"Sahil more",role:"Bowler",img:"images/sahil.jpg",base:20},
+  {name:"Sandesh Rogye",role:"All-Rounder",img:"images/sandesh.jpg",base:20},
+  {name:"Sagar Birje",role:"Bowler",img:"images/sagar_b.jpg",base:20},
+  {name:"Anish Rane",role:"All-Rounder",img:"images/anish.jpg",base:20},
+  {name:"Mayur Shetty",role:"Bowler",img:"images/NA.jpg",base:20},
+  {name:"Sachin Chavhan",role:"Bowler",img:"images/sachin.jpg",base:20},
+  {name:"Rohit",role:"Batsman",img:"images/rohit.jpg",base:20},
+  {name:"Soumil Sawant",role:"Batsman",img:"images/soumil.jpg",base:20},
+  {name:"Jay Gandhi",role:"Batsman",img:"images/jay.jpg",base:20},
+  {name:"Shailesh Sawant",role:"All-Rounder",img:"images/shailesh.jpg",base:20},
+  {name:"Sandesh Parab",role:"All-Rounder",img:"images/sandesh_p.jpg",base:20},
+  {name:"Prathamesh Churi",role:"Batsman",img:"images/prathmesh.jpg",base:20},
+  {name:"Kunal Mohite",role:"Batsman",img:"images/kunal.jpg",base:20},
+  {name:"Abhijeet Varma",role:"Batsman",img:"images/abhijeet.jpg",base:20},
+  {name:"Mohit Khare",role:"Batsman",img:"images/mohit.jpg",base:20},
+  {name:"Archit",role:"Bowler",img:"images/archit.jpg",base:20},
+  {name:"Manish Maran",role:"Batsman",img:"images/manish.jpg",base:20},
+  {name:"Rahul Sakpal",role:"Batsman",img:"images/rahul.jpg",base:20},
+  {name:"Rohan Fodnaik",role:"Batsman",img:"images/rohan.jpg",base:20},
+  {name:"Dinesh Mestry",role:"Batsman",img:"images/dinesh.jpg",base:20},
+  {name:"Nishant Birje",role:"Bowler",img:"images/nishant_b.jpg",base:20},
+  {name:"Uttam Birje",role:"Batsman",img:"images/uttam.jpg",base:20},
+  {name:"Ketan",role:"All-Rounder",img:"images/ketan.jpg",base:20},
+  {name:"Akshay Koyande",role:"Batsman",img:"images/akshay_k.jpg",base:20},
+  {name:"Sameer Bagal",role:"Batsman",img:"images/NA.jpg",base:20}
+];
+const DEFAULT_TEAMS=[
+  {name:"Atharva Mavale",captain:"Jitesh Sawant",owner:"Atharva Mavale"},
+  {name:"Atharva Shivgarjana",captain:"Ashish Shinde",owner:""},
+  {name:"Atharva RanZunjar",captain:"Prashant Shigwan",owner:""},
+  {name:"Atharva Veer Warrior",captain:"Rohan Shirishkar",owner:""},
+  {name:"King Of Atharva",captain:"Rajendra Gavas",owner:""},
+  {name:"Atharva ShauryaVeer",captain:"Vishal Shelar",owner:""}
+];
+const TC=['#00d4ff','#ff9100','#00e676','#f5c518','#ff3d5a','#b388ff','#26c6da','#ff8a65','#66bb6a','#ffca28'];
+
+/* ═══ CONFIG */
+const DC={numTeams:6,squadSize:9,purse:500,basePrice:20,timerLength:60,randomDefault:false,
+  currency:'rupees',bidUnit:'lac',bidMode:'manual',autoIncStep:1,
+  bidIncrements:[5,10,20,50],showTeamPanel:true,teamCols:2,teamRows:3,
+  title:'🏏 Atharva Cricket Auction 2026',teams:DEFAULT_TEAMS,players:DEFAULT_PLAYERS};
+function loadCfg(){const r=localStorage.getItem('auctionConfig');if(r){try{return{...DC,...JSON.parse(r)};}catch(e){}}return{...DC};}
+function saveCfg(c){localStorage.setItem('auctionConfig',JSON.stringify(c));}
+let CFG=loadCfg();
+const AL=()=>CFG.squadSize-1, MB=()=>CFG.basePrice;
+
+/* ═══ STATE */
+let ip=[],players=[],unsold=[],idx=0,bid=0,tmr=null,tl=60,tmax=60,timerPaused=false;
+let lastSale=null,lastUnsold=null,selTeam=null,modalOpen=false,teams=[],showTP=true;
+
+/* ═══ UTIL
+   Unit promotion rules:
+   · thousand : <100K → K  |  100K–9999K → L [K]  |  ≥10000K → Cr [L]
+   · lac      : <100L → L  |  ≥100L      → Cr [L]
+   · crore    : always Cr  (no further promotion needed)
+*/
+function _fmtParts(a){
+  // Returns {whole, suffix, sub, subSuffix}
+  const u = CFG.bidUnit || 'lac';
+  if(CFG.currency === 'points') return {whole:String(a), suffix:'Pts', sub:'', subSuffix:''};
+  if(u === 'thousand'){
+    if(a < 100)  return {whole:String(a), suffix:'K',  sub:'', subSuffix:''};
+    if(a < 10000){
+      const l=Math.floor(a/100), k=a%100;
+      return {whole:String(l), suffix:'L', sub: k>0?String(k):'', subSuffix: k>0?'K':''};
+    }
+    // ≥ 10000K = Crore territory
+    const cr=Math.floor(a/10000), remL=Math.floor((a%10000)/100);
+    return {whole:String(cr), suffix:'Cr', sub: remL>0?String(remL):'', subSuffix: remL>0?'L':''};
+  }
+  if(u === 'crore') return {whole:String(a), suffix:'Cr', sub:'', subSuffix:''};
+  // lac (default)
+  if(a < 100) return {whole:String(a), suffix:'L', sub:'', subSuffix:''};
+  const cr=Math.floor(a/100), rem=a%100;
+  return {whole:String(cr), suffix:'Cr', sub: rem>0?String(rem):'', subSuffix: rem>0?'L':''};
+}
+
+function fmt(a){
+  if(CFG.currency==='points') return `${a} Pts`;
+  const p=_fmtParts(a);
+  return p.sub ? `₹ ${p.whole} ${p.suffix} ${p.sub}${p.subSuffix}` : `₹ ${p.whole} ${p.suffix}`;
+}
+
+function fmtShort(a){
+  if(CFG.currency==='points') return `${a}Pts`;
+  const p=_fmtParts(a);
+  return p.sub ? `${p.whole}${p.suffix}${p.sub}${p.subSuffix}` : `${p.whole}${p.suffix}`;
+}
+
+/* Split bid display: pre=₹  |  middle=number [compound]  |  suf=main unit */
+function updateBidDisplay(a){
+  const p=_fmtParts(a);
+  document.getElementById('bidPre').textContent     = CFG.currency==='points' ? '' : '₹';
+  document.getElementById('bidDisplay').textContent = p.sub ? `${p.whole} ${p.suffix} ${p.sub}` : p.whole;
+  document.getElementById('bidSuf').textContent     = p.sub ? p.subSuffix : p.suffix;
+}
+
+function updatePjBidDisplay(a){
+  if(!document.getElementById('pjBid')) return;
+  const p=_fmtParts(a);
+  document.getElementById('pjBidPre').textContent = CFG.currency==='points' ? '' : '₹';
+  document.getElementById('pjBid').textContent    = p.sub ? `${p.whole} ${p.suffix} ${p.sub}` : p.whole;
+  document.getElementById('pjBidSuf').textContent = p.sub ? p.subSuffix : p.suffix;
+}
+function toast(m,ms=2800){const e=document.getElementById('toast');e.innerText=m;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),ms);}
+function speak(m){if(!('speechSynthesis' in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(m);u.lang='en-IN';window.speechSynthesis.speak(u);}
+function toggleMore(){const s=document.getElementById('secBtns'),b=document.getElementById('moreBtn');const v=s.classList.toggle('on');b.textContent=v?'⋯ Less ▴':'⋯ More ▾';}
+
+/* ═══ CONFIG UI */
+let activeTab='basic';
+function switchTab(t){activeTab=t;
+  document.querySelectorAll('.cfg-tc').forEach(e=>e.classList.remove('on'));
+  document.querySelectorAll('.cfg-tab').forEach(e=>e.classList.remove('on'));
+  document.getElementById('tab-'+t).classList.add('on');
+  document.querySelectorAll('.cfg-tab')[['basic','players','teams','display'].indexOf(t)].classList.add('on');
+}
+function openConfig(){
+  document.getElementById('cfg-numTeams').value=CFG.numTeams;
+  document.getElementById('cfg-squadSize').value=CFG.squadSize;
+  document.getElementById('cfg-purse').value=CFG.purse;
+  document.getElementById('cfg-basePrice').value=CFG.basePrice;
+  document.getElementById('cfg-timer').value=CFG.timerLength;
+  document.getElementById('cfg-title').value=CFG.title;
+  document.getElementById('cfg-bidInc').value=CFG.bidIncrements.join(',');
+  document.getElementById('cfg-random').value=CFG.randomDefault?'true':'false';
+  document.getElementById('cfg-bidMode').value=CFG.bidMode||'manual';
+  document.getElementById('cfg-autoInc').value=CFG.autoIncStep||1;
+  toggleBidModeFields();
+  document.getElementById('cfg-currency').value=CFG.currency;
+  document.getElementById('cfg-unit').value=CFG.bidUnit||'lac';
+  document.getElementById('cfg-showTP').value=CFG.showTeamPanel?'true':'false';
+  document.getElementById('cfg-cols').value=CFG.teamCols;
+  document.getElementById('cfg-rows').value=CFG.teamRows;
+  document.getElementById('cfg-players').value=CFG.players.map(p=>`${p.name}, ${p.role}, ${p.img||''}, ${p.base||CFG.basePrice}`).join('\n');
+  updateTeamCfg();switchTab('basic');
+  document.getElementById('configModal').classList.add('on');
+}
+function closeConfig(){document.getElementById('configModal').classList.remove('on');}
+function toggleBidModeFields(){
+  const isAuto=document.getElementById('cfg-bidMode').value==='auto';
+  document.getElementById('cfgManualRow').style.display=isAuto?'none':'flex';
+  document.getElementById('cfgAutoRow').style.display=isAuto?'flex':'none';
+}
+function updateTeamCfg(){
+  const n=parseInt(document.getElementById('cfg-numTeams').value)||6;
+  const c=document.getElementById('teamCfgWrap'),ex=CFG.teams||[];c.innerHTML='';
+  for(let i=0;i<n;i++){
+    const t=ex[i]||{name:`Team ${i+1}`,captain:'',owner:''};
+    c.innerHTML+=`<div class="tcfg-row"><label>Team ${i+1}</label>
+      <input type="text" placeholder="Team name" id="tc-n${i}" value="${(t.name||'').replace(/"/g,'&quot;')}">
+      <input type="text" placeholder="Captain" id="tc-c${i}" value="${(t.captain||'').replace(/"/g,'&quot;')}">
+      <input type="text" placeholder="Owner" id="tc-o${i}" value="${(t.owner||'').replace(/"/g,'&quot;')}">
+    </div>`;
+  }
+}
+function loadDefPlayers(){document.getElementById('cfg-players').value=DEFAULT_PLAYERS.map(p=>`${p.name}, ${p.role}, ${p.img}, ${p.base}`).join('\n');toast('✅ APL defaults loaded');}
+function clearPlayers(){document.getElementById('cfg-players').value='';toast('🗑 Cleared');}
+function loadDefCfg(){if(!confirm('Reset to APL 2026 defaults?'))return;CFG={...DC};saveCfg(CFG);openConfig();toast('🔄 Defaults loaded');}
+function saveConfig(){
+  const nt=parseInt(document.getElementById('cfg-numTeams').value)||6;
+  const sq=parseInt(document.getElementById('cfg-squadSize').value)||9;
+  const pu=parseInt(document.getElementById('cfg-purse').value)||500;
+  const bp=parseInt(document.getElementById('cfg-basePrice').value)||20;
+  const tl2=parseInt(document.getElementById('cfg-timer').value)||60;
+  const ti=document.getElementById('cfg-title').value.trim()||'🏏 Cricket Auction';
+  const rd=document.getElementById('cfg-random').value==='true';
+  const bm=document.getElementById('cfg-bidMode').value||'manual';
+  const ai=parseInt(document.getElementById('cfg-autoInc').value)||1;
+  const cu=document.getElementById('cfg-currency').value;
+  const bu=document.getElementById('cfg-unit').value||'lac';
+  const stp=document.getElementById('cfg-showTP').value==='true';
+  const tc=parseInt(document.getElementById('cfg-cols').value)||2;
+  const tr=document.getElementById('cfg-rows').value;
+  const bi=document.getElementById('cfg-bidInc').value.split(',').map(s=>parseInt(s.trim())).filter(n=>!isNaN(n)&&n>0);
+  const pp=document.getElementById('cfg-players').value.split('\n').filter(l=>l.trim()).map(l=>{
+    const p=l.split(',').map(s=>s.trim());return{name:p[0]||'Unknown',role:p[1]||'Batsman',img:p[2]||'images/NA.jpg',base:parseInt(p[3])||bp};
+  });
+  const pt=[];for(let i=0;i<nt;i++)pt.push({
+    name:document.getElementById(`tc-n${i}`)?.value.trim()||`Team ${i+1}`,
+    captain:document.getElementById(`tc-c${i}`)?.value.trim()||'',
+    owner:document.getElementById(`tc-o${i}`)?.value.trim()||''
+  });
+  CFG={numTeams:nt,squadSize:sq,purse:pu,basePrice:bp,timerLength:tl2,title:ti,randomDefault:rd,
+    bidMode:bm,autoIncStep:ai,currency:cu,bidUnit:bu,showTeamPanel:stp,teamCols:tc,teamRows:tr,bidIncrements:bi,teams:pt,players:pp};
+  saveCfg(CFG);
+  closeConfig();
+  // Apply live: update bid buttons, title, team panel, display
+  document.getElementById('appTitle').textContent=CFG.title;
+  tmax=CFG.timerLength;
+  showTP=CFG.showTeamPanel;
+  applyTPV();
+  renderBidBtns();
+  updateCurrLabel();
+  renderAll();
+  toast('✅ Config saved & applied!');
+}
+
+/* ═══ INIT */
+function init(){
+  CFG=loadCfg();
+  const raw=localStorage.getItem('cricketAuctionState');
+  if(raw){try{const d=JSON.parse(raw);ip=d.ip||[...CFG.players];players=d.players||[...ip];teams=d.teams||buildTeams();idx=d.idx||0;unsold=d.unsold||[];}
+  catch{localStorage.removeItem('cricketAuctionState');initFresh();}}
+  else initFresh();
+  document.getElementById('appTitle').textContent=CFG.title;
+  tmax=CFG.timerLength;showTP=CFG.showTeamPanel;
+  applyTPV();renderBidBtns();updateCurrLabel();renderAll();
+  if(CFG.randomDefault&&players.length)idx=Math.floor(Math.random()*players.length);
+  loadPlayer();
+  /* pre-fill room on login page for next visit */
+  const lr=localStorage.getItem('lastRoom');
+  const ri=document.getElementById('roomId');
+  if(lr&&ri&&!ri.value) ri.value=lr;
+}
+function initFresh(){ip=[...CFG.players];players=[...ip];teams=buildTeams();idx=0;unsold=[];}
+function buildTeams(){return CFG.teams.map(t=>({name:t.name,purse:CFG.purse,sold:[],captain:t.captain||'',owner:t.owner||''}));}
+function updateCurrLabel(){
+  updateBidDisplay(bid);
+  updatePjBidDisplay(bid);
+}
+function applyTPV(){const c=document.getElementById('mainContent'),p=document.getElementById('teamsPanel');
+  if(showTP){c.className='content show-teams';p.style.display='grid';}
+  else{c.className='content hide-teams';p.style.display='none';}}
+
+/* ═══ BID BUTTONS */
+function renderBidBtns(){
+  const c=document.getElementById('bidBtns');
+  const bar=document.getElementById('autoModeBar');
+  const stepEl=document.getElementById('autoModeStep');
+  const isAuto=(CFG.bidMode||'manual')==='auto';
+  // toggle visibility
+  c.style.display=isAuto?'none':'flex';
+  if(bar){ bar.classList.toggle('on',isAuto); }
+  if(isAuto){
+    if(stepEl) stepEl.textContent=`+${CFG.autoIncStep||1}`;
+    return; // no buttons needed
+  }
+  c.innerHTML='';
+  (CFG.bidIncrements||[5,10,20,50]).forEach(v=>{
+    const b=document.createElement('button');
+    b.textContent=`+${v}`;b.onclick=()=>incBid(v);c.appendChild(b);
+  });
+}
+
+/* ═══ RENDER */
+function renderAll(){renderTeams();renderTeamBtns();fillJump();updateStats();}
+
+function renderTeamBtns(){
+  const div=document.getElementById('teamBtns');div.innerHTML='';
+  const n=teams.length,cols=n<=4?n:n<=6?3:n<=8?4:Math.ceil(Math.sqrt(n));
+  div.style.gridTemplateColumns=`repeat(${cols},1fr)`;
+  const isAuto=(CFG.bidMode||'manual')==='auto';
+  const step=CFG.autoIncStep||1;
+  teams.forEach((t,i)=>{
+    const full=t.sold.length>=AL();
+    const sl=AL()-t.sold.length,ra=Math.max(0,sl-1)*MB(),mx=t.purse-ra;
+    // In auto mode, disable button if the team can't afford the NEXT bid (bid+step), not just current bid
+    const nextBid=isAuto?bid+step:bid;
+    const ca=!full&&mx>=nextBid;
+    const b=document.createElement('button');
+    b.className='tmbtn'+(selTeam===i?' sel':'')+((!full&&!ca)?' no-budget':'')+(isAuto?' auto-mode':'');
+    b.disabled=full||!ca;
+    b.textContent=t.name;
+    if(full){const s=document.createElement('span');s.className='fbadge';s.textContent='FULL';b.appendChild(s);}
+    else if(!ca){const s=document.createElement('span');s.className='bbadge';s.textContent='💸';b.appendChild(s);b.title=`Max: ${fmt(mx)}`;}
+    b.onclick=()=>{
+      if(full){toast(`⛔ ${t.name} is full`);return;}
+      if(!ca){toast(`⛔ Max bid ${fmt(mx)}`);return;}
+      if(isAuto){
+        // Every click: select this team AND immediately increment the bid
+        selTeam=i;
+        const newBid=bid+step;
+        const curMx=teams[i].purse-Math.max(0,(AL()-teams[i].sold.length-1))*MB();
+        if(newBid>curMx){toast(`⛔ ${t.name} max bid is ${fmt(curMx)}`);return;}
+        bid=newBid;
+        updateBidDisplay(bid);
+        if(projMode)updatePjBidDisplay(bid);
+        startTimer();
+      } else {
+        selTeam=i;
+      }
+      renderTeamBtns();
+      if(projMode)renderProjTeams();
+      _push(false);
+    };
+    div.appendChild(b);
+  });
+}
+
+function renderTeams(){
+  const div=document.getElementById('teamsPanel');div.innerHTML='';
+  const cols=CFG.teamCols||2,rows=CFG.teamRows==='auto'?'':` repeat(${CFG.teamRows},1fr)`;
+  div.style.gridTemplateColumns=`repeat(${cols},1fr)`;
+  if(rows)div.style.gridTemplateRows=rows.trim();
+  teams.forEach((t,i)=>{
+    const col=TC[i%TC.length],sl=AL()-t.sold.length;
+    const res=sl*MB(), mx=Math.max(0,t.purse-Math.max(0,sl-1)*MB());
+    const pct=Math.round((t.purse/CFG.purse)*100);
+    const items=t.sold.map(p=>`<li>${p.name}<span class="tc-pp">${fmtShort(p.price)}</span></li>`).join('');
+    div.innerHTML+=`<div class="tcard" style="--tc:${col}">
+      <div class="tc-hd">
+        <span class="tc-nm">${t.name}</span>
+        <span class="tc-tags">
+          ${t.captain?`<span class="tc-cap">👑 ${t.captain}</span>`:''}
+          ${t.owner?`<span class="tc-own">🏢 ${t.owner}</span>`:''}
+        </span>
+      </div>
+      <div class="tc-st"><span class="tc-purse">${fmt(t.purse)}</span><span class="tc-sq">👥 ${t.sold.length+(t.captain?1:0)} / ${CFG.squadSize}</span></div>
+      <div class="tc-bar"><div class="tc-bar-f" style="width:${pct}%"></div></div>
+      <div class="tc-bud"><span>Reserve ${fmt(res)} · ${sl} slots</span><span class="tc-max">Max Bid: ${fmt(mx)}</span></div>
+      <ul class="tc-list">${items}</ul>
+    </div>`;
+  });
+}
+
+function updateStats(){
+  const total=ip.length,sold=teams.reduce((a,t)=>a+t.sold.length,0),rem=players.length,uc=unsold.length;
+  document.getElementById('hdrStats').innerHTML=`
+    <div class="hstat"><span>🏏</span><b>${total}</b></div>
+    <div class="hstat" style="color:#00e676"><b style="color:#00e676">${sold}</b><span>sold</span></div>
+    <div class="hstat"><b style="color:#00d4ff">${rem}</b><span>left</span></div>
+    <div class="hstat"><b style="color:#ff3d5a">${uc}</b><span>unsold</span></div>`;
+  document.getElementById('footerBar').innerHTML=`
+    <div class="fi"><div class="fi-v" style="color:#00d4ff">${rem}</div><div class="fi-l">REMAINING</div></div>
+    <div class="fi"><div class="fi-v" style="color:#00e676">${sold}</div><div class="fi-l">SOLD</div></div>
+    <div class="fi"><div class="fi-v" style="color:#ff3d5a">${uc}</div><div class="fi-l">UNSOLD</div></div>
+    <div class="fi"><div class="fi-v" style="color:#f5c518">${teams.length}</div><div class="fi-l">TEAMS</div></div>
+    <div class="fi"><div class="fi-v" style="color:#b388ff">${total}</div><div class="fi-l">TOTAL</div></div>`;
+}
+
+/* ═══ PLAYER & TIMER */
+
+function loadPlayer(){
+  clearInterval(tmr);
+  if(!players.length||idx>=players.length){
+    document.getElementById('pName').textContent='🏆 Auction Ended';
+    document.getElementById('pRole').textContent='DONE';
+    document.getElementById('pImg').src='';
+    bid=0;
+    document.getElementById('bidPre').textContent='';
+    document.getElementById('bidDisplay').textContent='—';
+    document.getElementById('bidSuf').textContent='';
+    updateStats();
+    if(projMode) syncProjector();
+    return;
+  }
+  const p=players[idx];
+  document.getElementById('pImg').src=p.img;
+  document.getElementById('pName').textContent=p.name;
+  document.getElementById('pRole').textContent=p.role;
+  bid=p.base||CFG.basePrice;
+  updateBidDisplay(bid);
+  renderTeamBtns();
+  startTimer();
+  if(projMode) setTimeout(syncProjector,30);
+}
+
+function startTimer(){
+  clearInterval(tmr);
+  timerPaused=false;
+  tmax=CFG.timerLength; tl=tmax;
+  const te=document.getElementById('time'), box=document.getElementById('timerBox'), ring=document.getElementById('timerRing');
+  const circ=2*Math.PI*26;
+  te.textContent=tl; box.classList.remove('warn','paused'); ring.style.strokeDashoffset=0;
+  tmr=setInterval(()=>{
+    if(timerPaused)return;
+    tl=Math.max(0,tl-1);
+    te.textContent=tl;
+    ring.style.strokeDashoffset=circ*(1-tl/tmax);
+    if(tl<=10) box.classList.add('warn');
+    if(tl===10) speak('Going once');
+    if(tl===5)  speak('Going twice');
+    if(tl<=0){
+      clearInterval(tmr);
+      document.getElementById('gong').play().catch(()=>{});
+      box.classList.remove('warn','paused');
+    }
+    if(projMode) syncProjTimer();
+  },1000);
+}
+
+function toggleTimer(){
+  if(tl<=0) return;
+  timerPaused=!timerPaused;
+  const box=document.getElementById('timerBox');
+  box.classList.toggle('paused',timerPaused);
+  box.classList.toggle('warn',!timerPaused&&tl<=10);
+  if(projMode){
+    const pbox=document.getElementById('pjTimerBox');
+    if(pbox) pbox.classList.toggle('paused',timerPaused);
+  }
+  /* sync pause/resume to viewers */
+  _push(true);
+}
+
+/* ═══ BIDDING */
+function incBid(v){
+  if(selTeam===null){toast('⚠️ Select a team first!');return;}
+  const t=teams[selTeam],sl=AL()-t.sold.length,ra=Math.max(0,sl-1)*MB(),mx=t.purse-ra;
+  if(bid+v>mx){toast(`⛔ Max spend for ${t.name}`);return;}
+  bid+=v; updateBidDisplay(bid); updatePjBidDisplay(bid);
+  renderTeamBtns(); renderProjTeams(); startTimer();
+  _push();
+}
+function resetCurrentBid(){
+  if(players[idx]){bid=players[idx].base||CFG.basePrice;updateBidDisplay(bid);updatePjBidDisplay(bid);renderTeamBtns();}
+}
+
+/* ═══ SELL / UNSOLD */
+function sell(){
+  if(!players.length||idx>=players.length)return;
+  if(selTeam===null){toast('⚠️ Select the winning team!');return;}
+  const t=teams[selTeam],p=players[idx];
+  if(t.sold.length>=AL()){toast('⛔ Squad is full!');return;}
+  if(t.purse<bid){toast('⛔ Insufficient budget!');return;}
+  clearInterval(tmr);
+
+  /* populate both modals */
+  document.getElementById('modalPImg').src=p.img;
+  document.getElementById('modalPName').textContent=p.name;
+  document.getElementById('modalPRole').textContent=p.role;
+  document.getElementById('modalTName').textContent=t.name;
+  document.getElementById('modalPrice').textContent=fmt(bid);
+
+  /* projector splash (host side) */
+  if(projMode){
+    document.getElementById('pjSpPhoto').src=p.img;
+    document.getElementById('pjSpName').textContent=p.name;
+    document.getElementById('pjSpRole').textContent=p.role;
+    document.getElementById('pjSpTeam').textContent=t.name;
+    document.getElementById('pjSpPrice').textContent=fmt(bid);
+    document.getElementById('pjSoldSplash').classList.add('on');
+  } else {
+    document.getElementById('soldModal').style.display='flex';
+  }
+
+  modalOpen=true;
+  document.getElementById('hammerSound').play().catch(()=>{});
+  speak(`${p.name} sold to ${t.name} for ${bid}`);
+
+  lastSale={ti:selTeam,price:bid,player:{...p},oi:idx};
+  lastUnsold=null;
+  t.purse-=bid; t.sold.push({name:p.name,price:bid,role:p.role});
+  players.splice(idx,1);
+  if(!players.length) idx=0;
+  else if(idx>=players.length) idx=players.length-1;
+
+  /* attach sold event for viewer broadcast */
+  _pendingSoldEvt={name:p.name,role:p.role,team:t.name,price:fmt(bid),img:p.img,ts:Date.now()};
+
+  saveState(); renderAll();
+  if(projMode) syncProjector();
+}
+
+function modalNext(){ closeSoldModal(); }
+function modalRandom(){
+  if(players.length) idx=Math.floor(Math.random()*players.length);
+  closeSoldModal();
+}
+function closeSoldModal(){
+  document.getElementById('soldModal').style.display='none';
+  document.getElementById('pjSoldSplash').classList.remove('on');
+  modalOpen=false;
+  cleanup();
+  if(projMode) syncProjector();
+  /* tell viewers to dismiss their splash */
+  _push(true);
+}
+
+function markUnsold(){
+  if(!players.length)return;
+  clearInterval(tmr);
+  const p=players[idx];
+  lastUnsold={player:{...p},oi:idx};lastSale=null;
+  unsold.push({...p});players.splice(idx,1);
+  if(idx>=players.length&&players.length>0) idx=players.length-1;
+  else if(!players.length) idx=0;
+  cleanup();
+}
+
+/* ═══ UNDO */
+function undoLastSale(){
+  if(!lastSale){toast('Nothing to undo');return;}
+  const t=teams[lastSale.ti];t.purse+=lastSale.price;t.sold.pop();
+  const at=Math.min(lastSale.oi,players.length);
+  players.splice(at,0,lastSale.player);idx=at;lastSale=null;cleanup();
+}
+function undoUnsold(){
+  if(!lastUnsold){toast('Nothing to undo');return;}
+  unsold.pop();
+  const at=Math.min(lastUnsold.oi,players.length);
+  players.splice(at,0,lastUnsold.player);idx=at;lastUnsold=null;cleanup();
+}
+function cleanup(){selTeam=null;saveState();renderAll();loadPlayer();}
+
+/* ═══════════════════════════════════ LIVE SYNC (Trystero / Nostr P2P) */
+let _trRoom=null, _sendFn=null, _isHost=false, _roomId='', _peerCount=0;
+let _lastSent='', _syncReady=false;
+let _pendingSoldEvt=null;
+let _lastAppliedSoldTs=0;
+
+/* ── Viewer timer state ─────────────────────────────────────────────
+   Instead of restarting a countdown interval on every push (which
+   causes the timer to freeze/drift when pushes arrive frequently),
+   we store a stable reference point and run ONE display loop at 250ms.
+
+   _vts = { tl, tmax, paused, baseMs }
+     tl     = timer value at the moment baseMs was recorded
+     tmax   = total duration
+     paused = whether paused
+     baseMs = Date.now() when this snapshot was taken (null if paused)
+   ────────────────────────────────────────────────────────────────── */
+let _vts = null;           // viewer timer state — null until first push
+let _vdi = null;           // viewer display interval handle
+let _vGongFired = false;   // prevent multiple gong sounds per expiry
+
+function _vDisplayTl(){
+  if(!_vts) return tl;
+  if(_vts.paused) return _vts.tl;
+  const elapsed = (Date.now() - _vts.baseMs) / 1000;
+  return Math.max(0, _vts.tl - elapsed);
+}
+
+function _vLoop(){
+  if(!_vts || !projMode) return;
+  const display = _vDisplayTl();
+  tl   = Math.round(display);            // keep global in sync for syncProjTimer
+  tmax = _vts.tmax;
+  timerPaused = _vts.paused;
+
+  syncProjTimer();
+
+  /* gong on expiry — fire once */
+  if(display <= 0 && !_vts.paused && !_vGongFired){
+    _vGongFired = true;
+    document.getElementById('gong').play().catch(()=>{});
+  }
+  /* reset gong flag when timer is active again */
+  if(display > 0) _vGongFired = false;
+}
+
+function _vStartDisplayLoop(){
+  if(_vdi) return;           // already running
+  _vdi = setInterval(_vLoop, 250);
+}
+
+/* Called from _applyState when timerInfo is received from host */
+function _applyTimerInfo(ti){
+  if(!ti) return;
+  if(ti.paused){
+    /* Paused: tl is frozen at pausedTl */
+    _vts = { tl: ti.pausedTl ?? ti.tl, tmax: ti.max || CFG.timerLength,
+             paused: true, baseMs: null };
+  } else {
+    /* Running: compensate for network transit time */
+    const transit = Math.max(0, (Date.now() - ti.sentMs) / 1000);
+    const corrected = Math.max(0, ti.tl - transit);
+    _vts = { tl: corrected, tmax: ti.max || CFG.timerLength,
+             paused: false, baseMs: Date.now() };
+    _vGongFired = false;
+  }
+  _vStartDisplayLoop();
+  _vLoop();      // immediate render
+}
+
+/* ── Apply state received from host ── */
+function _applyState(data){
+  if(!data||!data.ip) return;
+  ip      = data.ip;
+  players = data.players || [];
+  teams   = data.teams   || teams;
+  idx     = typeof data.idx==='number'   ? data.idx   : 0;
+  bid     = typeof data.bid==='number'   ? data.bid   : 0;
+  selTeam = (typeof data.selTeam==='number'&&data.selTeam>=0) ? data.selTeam : null;
+  unsold  = data.unsold  || [];
+
+  /* ─ Timer sync — update state object, display loop does the rest ─ */
+  if(data.timerInfo) _applyTimerInfo(data.timerInfo);
+
+  /* ─ Sync host CFG display settings so projector renders correctly ─ */
+  if(data.cfgSync){
+    CFG.bidMode       = data.cfgSync.bidMode;
+    CFG.autoIncStep   = data.cfgSync.autoIncStep;
+    CFG.bidIncrements = data.cfgSync.bidIncrements;
+  }
+
+  renderAll();
+  updateBidDisplay(bid);
+  updatePjBidDisplay(bid);
+
+  if(players.length&&idx<players.length){
+    const p=players[idx];
+    document.getElementById('pImg').src=p.img;
+    document.getElementById('pName').textContent=p.name;
+    document.getElementById('pRole').textContent=p.role;
+  }
+  if(projMode) syncProjector();
+
+  /* ─ Sold splash ─ */
+  if(data.soldEvt&&data.soldEvt.ts&&data.soldEvt.ts!==_lastAppliedSoldTs){
+    _lastAppliedSoldTs=data.soldEvt.ts;
+    const ev=data.soldEvt;
+    document.getElementById('pjSpPhoto').src    =ev.img||'';
+    document.getElementById('pjSpName').textContent =ev.name||'';
+    document.getElementById('pjSpRole').textContent =ev.role||'';
+    document.getElementById('pjSpTeam').textContent =ev.team||'';
+    document.getElementById('pjSpPrice').textContent=ev.price||'';
+    if(!projMode) toggleProjector();
+    document.getElementById('pjSoldSplash').classList.add('on');
+    document.getElementById('hammerSound').play().catch(()=>{});
+  }
+  /* dismiss splash when host clears it */
+  if(!data.soldEvt&&document.getElementById('pjSoldSplash').classList.contains('on')){
+    document.getElementById('pjSoldSplash').classList.remove('on');
+  }
+}
+
+/* ── Push state to viewers ──
+   force=true bypasses snap dedup (used for timer-only changes like pause) */
+function _push(force){
+  if(!_sendFn||!_isHost||!_syncReady) return;
+  const stateSnap={players,teams,idx,bid,selTeam:selTeam??-1,unsold,ip};
+  if(_pendingSoldEvt){ stateSnap.soldEvt=_pendingSoldEvt; _pendingSoldEvt=null; }
+  const snap=JSON.stringify(stateSnap);
+  if(snap===_lastSent&&!force) return;
+  _lastSent=snap;
+  /* attach live timer snapshot — NOT part of dedup hash */
+  const payload=Object.assign({},stateSnap,{
+    timerInfo:{
+      tl,                              // integer seconds remaining on host
+      max:tmax,
+      paused:timerPaused,
+      pausedTl:timerPaused?tl:null,
+      sentMs:Date.now()               // ms precision for transit correction
+    },
+    /* host CFG fields needed for correct projector display on viewer */
+    cfgSync:{
+      bidMode:     CFG.bidMode     || 'manual',
+      autoIncStep: CFG.autoIncStep || 1,
+      bidIncrements: CFG.bidIncrements || [5,10,20,50]
+    }
+  });
+  _sendFn(payload);
+}
+
+async function _initSync(roomId, isHost){
+  _roomId=roomId; _isHost=isHost;
+  setConnPill(false,'Connecting…');
+  try{
+    const mod = await import('https://esm.sh/trystero@0.19.0/nostr');
+    const joinRoom = mod.joinRoom || mod.default?.joinRoom;
+    if(!joinRoom) throw new Error('Trystero load failed');
+    _trRoom = joinRoom({appId:'apl-cricket-v15', relayRedundancy:3}, roomId);
+    const [send, receive] = _trRoom.makeAction('state');
+    _sendFn = send;
+    _trRoom.onPeerJoin(id=>{
+      _peerCount++;
+      setConnPill(true,'🔴 Live · '+_peerCount+' peer'+(+_peerCount===1?'':'s'));
+      if(_isHost) setTimeout(()=>_push(true),400);
+    });
+    _trRoom.onPeerLeave(()=>{
+      _peerCount=Math.max(0,_peerCount-1);
+      setConnPill(true,_peerCount===0?'🔴 Live · waiting…':'🔴 Live · '+_peerCount+' peer'+(+_peerCount===1?'':'s'));
+    });
+    receive((data)=>{ if(!_isHost) _applyState(data); });
+    _syncReady=true;
+    setConnPill(true,'🔴 Live · waiting for peers…');
+    toast('✅ Room "'+roomId+'" ready — share it!');
+  }catch(e){
+    console.warn('Sync error:',e);
+    setConnPill(false,'No sync');
+    toast('⚠ Live sync unavailable — running offline');
+  }
+}
+
+function setConnPill(live,label){
+  /* main header pill */
+  const d=document.getElementById('connDot'), l=document.getElementById('connLabel');
+  if(d) d.className='cdot'+(live?' live':'');
+  if(l) l.textContent=label;
+  /* projector bar pill — mirrors exactly */
+  const pd=document.getElementById('pjConnDot'), pl=document.getElementById('pjConnLabel');
+  if(pd) pd.className='cdot'+(live?' live':'');
+  if(pl) pl.textContent=label;
+}
+function setLoginStatus(state,msg){
+  const d=document.getElementById('loginDot'), t=document.getElementById('loginTxt');
+  if(d) d.className='ldot '+state;
+  if(t) t.textContent=msg;
+}
+function openInfoModal(){ document.getElementById('infoModal').classList.add('on'); }
+function closeInfoModal(){ document.getElementById('infoModal').classList.remove('on'); }
+
+function expandLoginForm(){
+  document.getElementById('lpBanner').classList.add('shrunk');
+  document.getElementById('lpEnterWrap').classList.add('hidden');
+  document.getElementById('lpCard').classList.add('visible');
+  /* focus room ID after animation */
+  setTimeout(()=>{ document.getElementById('roomId')?.focus(); }, 500);
+}
+function genRoom(){
+  const a=['Fast','Bold','Royal','Fire','Gold','Iron','Star','Wild','Power','Flash'];
+  const b=['Tigers','Lions','Hawks','Kings','Bulls','Sharks','Storm','Force','Eagles','Blaze'];
+  const r=a[Math.floor(Math.random()*a.length)]+b[Math.floor(Math.random()*b.length)];
+  document.getElementById('roomId').value=r;
+  localStorage.setItem('lastRoom',r);
+}
+
+/* ══════════════════════════════════ PIN PROTECTION
+   The Host PIN is stored as a SHA-256 hash — even if someone
+   reads the source code they cannot reverse-engineer your PIN.
+   Change _HOST_PIN_HASH to your own hash (see instructions below).
+
+   To generate your own hash:
+   1. Open browser console (F12)
+   2. Paste: crypto.subtle.digest('SHA-256', new TextEncoder().encode('YOUR_PIN'))
+             .then(b=>console.log([...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')))
+   3. Copy the output and replace the value of _HOST_PIN_HASH below
+
+   Default PIN is: APL@2026  (change it!)
+*/
+const _HOST_PIN_HASH = 'f1edd5cea82db88ebde9b6a2b8f9cae734af9d4479f59127faad1372e60ab23f'; // SHA-256 of 'APL@2026'
+
+async function _hashPin(pin){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin));
+  return [...new Uint8Array(buf)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+
+/* Runtime PIN: localStorage overrides the baked-in hash */
+async function _checkPin(pin){
+  const custom = localStorage.getItem('_hostPinHash');
+  const hash   = await _hashPin(pin);
+  return hash === (custom || _HOST_PIN_HASH);
+}
+
+async function changePin(){
+  const np = (document.getElementById('cfg-newPin')?.value||'').trim();
+  const cp = (document.getElementById('cfg-confirmPin')?.value||'').trim();
+  const st = document.getElementById('pinChangeStatus');
+  if(!np || np.length < 4){ if(st) st.textContent='⚠ PIN must be at least 4 characters'; return; }
+  if(np !== cp){ if(st) st.textContent='❌ PINs do not match'; return; }
+  const hash = await _hashPin(np);
+  localStorage.setItem('_hostPinHash', hash);
+  if(st){ st.style.color='var(--green)'; st.textContent='✅ PIN updated! Use this new PIN next time you HOST.'; }
+  document.getElementById('cfg-newPin').value='';
+  document.getElementById('cfg-confirmPin').value='';
+}
+
+async function tryHost(){
+  const rid  = (document.getElementById('roomId')?.value||'').trim();
+  const pin  = (document.getElementById('hostPin')?.value||'').trim();
+  if(!rid){ setLoginStatus('err','⚠ Enter a Room ID first'); return; }
+  if(!pin){ setLoginStatus('err','⚠ Enter the Host PIN — Viewers press 👁 VIEWER instead'); _shake('hostPin'); return; }
+  setLoginStatus('busy','Checking PIN…');
+  const ok = await _checkPin(pin);
+  if(!ok){
+    setLoginStatus('err','❌ Wrong PIN — only the Host can start an auction');
+    _shake('hostPin');
+    document.getElementById('hostPin').value='';
+    return;
+  }
+  localStorage.setItem('lastRoom', rid);
+  setLoginStatus('busy','Starting host…');
+  _isHost = true;
+  _launch(false, rid);
+}
+
+function joinViewer(){
+  const rid = (document.getElementById('roomId')?.value||'').trim();
+  if(!rid){ setLoginStatus('err','⚠ Enter the Room ID the Host shared'); return; }
+  localStorage.setItem('lastRoom', rid);
+  setLoginStatus('busy','Joining room…');
+  _isHost = false;
+  _launch(true, rid);
+}
+
+async function joinSolo(){
+  const pin = (document.getElementById('hostPin')?.value||'').trim();
+  if(!pin){ setLoginStatus('err','⚠ Enter the Host PIN for offline mode'); _shake('hostPin'); return; }
+  const ok = await _checkPin(pin);
+  if(!ok){
+    setLoginStatus('err','❌ Wrong PIN');
+    _shake('hostPin');
+    document.getElementById('hostPin').value='';
+    return;
+  }
+  _isHost = true;
+  _launch(false,'');
+}
+
+function startApp(){ _isHost=true; _launch(false,''); }   /* legacy alias for config modal */
+
+function _shake(id){ const el=document.getElementById(id); if(!el)return; el.classList.remove('pin-shake'); void el.offsetWidth; el.classList.add('pin-shake'); setTimeout(()=>el.classList.remove('pin-shake'),400); }
+
+function _launch(viewerMode, roomId){
+  document.getElementById('loginPage').style.display='none';
+  document.getElementById('mainApp').style.display='flex';
+  document.body.classList.add('app-open');
+  if(viewerMode){
+    document.body.classList.add('viewer-mode');
+    document.getElementById('vbadge').style.display='';
+    document.getElementById('pjVbadge').style.display='';  // also show in projector bar
+  }
+  init();
+  if(roomId) setTimeout(()=>_initSync(roomId,_isHost),300);
+  /* Viewers go straight into projector — it's their only view */
+  if(viewerMode) setTimeout(()=>{ if(!projMode) toggleProjector(); }, 450);
+}
+
+/* ═══ SAVE STATE */
+function saveState(){
+  localStorage.setItem('cricketAuctionState',JSON.stringify({players,teams,idx,unsold,ip}));
+  _push();
+}
+
+
+/* ═══ FILTER & JUMP */
+function applyFilter(){
+  const role=document.getElementById('roleFilter').value;
+  const sn=teams.flatMap(t=>t.sold.map(p=>p.name)),un=unsold.map(p=>p.name);
+  let av=ip.filter(p=>!sn.includes(p.name)&&!un.includes(p.name));
+  players=role==='ALL'?av:av.filter(p=>p.role===role);idx=0;fillJump();loadPlayer();
+}
+function fillJump(){const j=document.getElementById('playerJump');j.innerHTML='<option value="">Player…</option>';players.forEach((p,i)=>j.innerHTML+=`<option value="${i}">${p.name}</option>`);}
+function jumpPlayer(){const v=document.getElementById('playerJump').value;if(v!==''){idx=+v;loadPlayer();}}
+function randomPlayer(){if(players.length){idx=Math.floor(Math.random()*players.length);loadPlayer();}}
+
+/* ═══ MISC */
+function toggleFullScreen(){
+  if(!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{});
+  else document.exitFullscreen?.();
+}
+function resetAuction(){
+  if(confirm('⚠️ Clear ALL squads and budgets?')){
+    localStorage.removeItem('cricketAuctionState');
+    location.reload();
+  }
+}
+function bringBackUnsold(){
+  if(!unsold.length){toast('📢 No unsold players!');return;}
+  if(confirm(`Bring back ${unsold.length} player(s)?`)){
+    players=[...players,...unsold];
+    unsold=[];
+    lastUnsold=null; // prevent stale undo from re-inserting a player that's back in pool
+    idx=0;cleanup();
+  }
+}
+function exportExcel(){
+  const sym=CFG.currency==='points'?'Pts':(CFG.bidUnit==='thousand'?'K':CFG.bidUnit==='crore'?'Cr':'L');
+  let csv=`Team,Type,Player,Role,Price (${sym})\n`;
+  teams.forEach(t=>{
+    if(t.captain) csv+=`"${t.name}","Captain","${t.captain}","",0\n`;
+    t.sold.forEach(p=>csv+=`"${t.name}","Auctioned","${p.name}","${p.role||''}",${p.price}\n`);
+  });
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  const a=Object.assign(document.createElement('a'),{href:url,download:'Auction_Results.csv'});
+  a.click();
+  URL.revokeObjectURL(url); // prevent memory leak
+}
+
+/* ═══ TEAM LIST */
+function toggleTeamListModal(){const m=document.getElementById('teamListModal');m.classList.contains('on')?closeTeamListModal():openTeamListModal();}
+function openTeamListModal(){renderTLM();document.getElementById('teamListModal').classList.add('on');}
+function closeTeamListModal(){document.getElementById('teamListModal').classList.remove('on');}
+
+function _roleChip(role){
+  const map={'Batsman':'rc-bat','Bowler':'rc-bowl','All-Rounder':'rc-ar','Wicket-Keeper':'rc-wk'};
+  return `<span class="tl-role-chip ${map[role]||'rc-bat'}">${role==='Wicket-Keeper'?'WK':role==='All-Rounder'?'AR':role}</span>`;
+}
+
+function renderTLM(){
+  const c=document.getElementById('tlContent');c.innerHTML='';
+  const totalSold=teams.reduce((a,t)=>a+t.sold.length,0);
+  const totalSpent=teams.reduce((a,t)=>a+t.sold.reduce((b,p)=>b+p.price,0),0);
+  const totalLeft=teams.reduce((a,t)=>a+t.purse,0);
+
+  // Header summary in modal header
+  const hs=document.getElementById('tlSummary');
+  if(hs) hs.innerHTML=`
+    <span>🏏 ${totalSold} Sold</span>
+    <span style="color:var(--green)">💰 ${fmt(totalSpent)} Spent</span>
+    <span style="color:var(--gold)">${fmt(totalLeft)} Remaining</span>`;
+
+  teams.forEach((t,i)=>{
+    const col=TC[i%TC.length];
+    const total=t.sold.length+(t.captain?1:0);
+    const maxSlots=CFG.squadSize;
+    const pct=Math.round((total/maxSlots)*100);
+    const spent=t.sold.reduce((a,p)=>a+p.price,0);
+
+    // Player rows
+    const capRow=t.captain?`
+      <div class="tl-player-row cap-row">
+        <span class="tl-pname cap">👑 ${t.captain}</span>
+        <span class="tl-role-chip rc-cap">CAPTAIN</span>
+        <span class="tl-pprice">—</span>
+      </div>`:'';
+
+    const soldRows=t.sold.map(p=>`
+      <div class="tl-player-row">
+        <span class="tl-pname">${p.name}</span>
+        ${_roleChip(p.role)}
+        <span class="tl-pprice">${fmt(p.price)}</span>
+      </div>`).join('');
+
+    const emptyCount=Math.max(0,AL()-t.sold.length);
+    const emptyRows=Array(emptyCount).fill(`
+      <div class="tl-empty-row">
+        <span class="tl-empty-dot"></span>
+        <span class="tl-empty-lbl">Available slot</span>
+      </div>`).join('');
+
+    c.innerHTML+=`
+    <div class="tl-card" style="--tc:${col}">
+      <div class="tl-hd">
+        <div class="tl-hd-left">
+          <div class="tl-team-name">${t.name}</div>
+          <div class="tl-hd-badges">
+            ${t.captain?`<span class="tl-badge-cap">👑 ${t.captain}</span>`:''}
+            ${t.owner?`<span class="tl-badge-own">🏢 ${t.owner}</span>`:''}
+          </div>
+        </div>
+        <div class="tl-prog-wrap">
+          <div class="tl-prog-num" style="color:${col}">${total}</div>
+          <div class="tl-prog-lbl">of ${maxSlots}</div>
+        </div>
+      </div>
+      <div class="tl-prog-bar"><div class="tl-prog-bar-f" style="width:${pct}%;background:${col}"></div></div>
+      <div class="tl-purse-strip">
+        <div class="tl-ps-item">
+          <div class="tl-ps-val" style="color:var(--green)">${fmt(t.purse)}</div>
+          <div class="tl-ps-lbl">Purse Left</div>
+        </div>
+        <div class="tl-ps-item">
+          <div class="tl-ps-val" style="color:var(--orange)">${fmt(spent)}</div>
+          <div class="tl-ps-lbl">Spent</div>
+        </div>
+        <div class="tl-ps-item">
+          <div class="tl-ps-val" style="color:${col}">${t.sold.length}</div>
+          <div class="tl-ps-lbl">Bought</div>
+        </div>
+      </div>
+      <div class="tl-players">
+        ${capRow}${soldRows}${emptyRows}
+      </div>
+    </div>`;
+  });
+}
+
+/* ═══ BALANCE */
+function openBalanceModal(){renderBal();document.getElementById('balanceModal').classList.add('on');}
+function closeBalanceModal(){document.getElementById('balanceModal').classList.remove('on');}
+function renderBal(){
+  const c=document.getElementById('balContent');c.innerHTML='';
+  const s=document.getElementById('balSummary');
+
+  const totalPurse=teams.reduce((a,t)=>a+CFG.purse,0);
+  const totalSpent=teams.reduce((a,t)=>a+t.sold.reduce((b,p)=>b+p.price,0),0);
+  const totalLeft=teams.reduce((a,t)=>a+t.purse,0);
+  const totalSold=teams.reduce((a,t)=>a+t.sold.length,0);
+
+  // Summary header
+  s.innerHTML=`
+    <div class="bal-sum-card">
+      <div class="bal-sum-val" style="color:var(--gold)">${fmt(totalPurse)}</div>
+      <div class="bal-sum-lbl">Total Pool</div>
+    </div>
+    <div class="bal-sum-card">
+      <div class="bal-sum-val" style="color:var(--orange)">${fmt(totalSpent)}</div>
+      <div class="bal-sum-lbl">Total Spent</div>
+    </div>
+    <div class="bal-sum-card">
+      <div class="bal-sum-val" style="color:var(--green)">${fmt(totalLeft)}</div>
+      <div class="bal-sum-lbl">Remaining</div>
+    </div>
+    <div class="bal-sum-card">
+      <div class="bal-sum-val" style="color:var(--cyan)">${totalSold}</div>
+      <div class="bal-sum-lbl">Players Sold</div>
+    </div>`;
+
+  teams.forEach((t,i)=>{
+    const col=TC[i%TC.length];
+    const sl=AL()-t.sold.length;
+    const res=sl*MB();
+    const spent=t.sold.reduce((a,p)=>a+p.price,0);
+    const mx=Math.max(0,t.purse-Math.max(0,sl-1)*MB());
+    const pct=t.purse/CFG.purse;
+    const spentPct=spent/CFG.purse;
+    const resPct=res/CFG.purse;
+    const cls=pct<.2?'c-lo':pct<.4?'c-mid':'c-hi';
+    const mxColor=mx>0?'var(--green)':'var(--red)';
+
+    c.innerHTML+=`
+    <div class="bal-card" style="--tc:${col}">
+      <div class="bal-card-top">
+        <div class="bal-team">${t.name}</div>
+        <div class="bal-main-row">
+          <div class="bal-left">
+            <div class="bal-lbl-sm">Purse Remaining</div>
+            <div class="bal-amt ${cls}">${fmt(t.purse)}</div>
+          </div>
+          <div class="bal-right">
+            <div class="bal-squad-pill" style="border-color:${col};color:${col}">
+              👥 ${t.sold.length+(t.captain?1:0)} <span style="color:var(--muted);font-weight:400">/ ${CFG.squadSize}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="bal-breakdown">
+        <div class="bal-bd-item">
+          <div class="bal-bd-val" style="color:var(--muted)">${fmt(CFG.purse)}</div>
+          <div class="bal-bd-lbl">Starting</div>
+        </div>
+        <div class="bal-bd-item">
+          <div class="bal-bd-val" style="color:var(--orange)">${fmt(spent)}</div>
+          <div class="bal-bd-lbl">Spent</div>
+        </div>
+        <div class="bal-bd-item">
+          <div class="bal-bd-val" style="color:#78909c">${fmt(res)}</div>
+          <div class="bal-bd-lbl">Reserve</div>
+        </div>
+      </div>
+      <div class="bal-bar-wrap">
+        <div class="bal-bar-labels">
+          <span>Spent ${Math.round(spentPct*100)}%</span>
+          <span>Reserve ${Math.round(resPct*100)}%</span>
+          <span>Free ${Math.round(pct*100)}%</span>
+        </div>
+        <div class="bal-bar" style="display:flex">
+          <div class="bal-bar-spent" style="width:${Math.round(spentPct*100)}%;background:${col}"></div>
+          <div class="bal-bar-reserve" style="width:${Math.min(Math.round(resPct*100),100-Math.round(spentPct*100))}%;background:#78909c"></div>
+        </div>
+      </div>
+      <div class="bal-footer">
+        <span class="bal-maxbid-lbl">Max Bid Capacity</span>
+        <span class="bal-maxbid-val" style="color:${mxColor}">${fmt(mx)}</span>
+      </div>
+    </div>`;
+  });
+}
+
+/* ═══ TOP BIDS */
+function openTopBids(){
+  renderTopBids();
+  if(projMode){
+    /* In projector mode — use the projector panel (z-index 20100) so it
+       appears above #projView (z-index 20000). Regular overlay is behind it. */
+    togglePjPanel('topbids');
+  } else {
+    document.getElementById('topBidsModal').classList.add('on');
+  }
+}
+function closeTopBids(){
+  document.getElementById('topBidsModal').classList.remove('on');
+  if(projMode) closePjPanel();
+}
+function renderTopBids(){
+  const all=[];
+  teams.forEach(t=>t.sold.forEach(p=>all.push({name:p.name,role:p.role,price:p.price,team:t.name})));
+  all.sort((a,b)=>b.price-a.price);
+
+  // Summary pills
+  const sc=document.getElementById('topBidsSummary');
+  const totalSold=all.length;
+  const topPrice=all.length?all[0].price:0;
+  const avgPrice=all.length?Math.round(all.reduce((s,p)=>s+p.price,0)/all.length):0;
+  sc.innerHTML=totalSold?`
+    <span class="tb-sum-pill">🏏 ${totalSold} Players Sold</span>
+    <span class="tb-sum-pill" style="color:var(--gold)">🔥 Highest: ${fmt(topPrice)}</span>
+    <span class="tb-sum-pill" style="color:var(--cyan)">📊 Avg: ${fmt(avgPrice)}</span>`
+    :'';
+
+  // Ranked list
+  const c=document.getElementById('topBidsContent');
+  if(!all.length){c.innerHTML='<div class="tb-empty">🏏 No players sold yet — auction in progress!</div>';return;}
+  const medals=['🥇','🥈','🥉'];
+  c.innerHTML=all.map((p,i)=>{
+    const isTop=i<3;
+    const rank=isTop?medals[i]:`#${i+1}`;
+    const rc=isTop?['r1','r2','r3'][i]:'rn';
+    return `<div class="tb-row${isTop?' tb-top':''}">
+      <div class="tb-rank ${rc}">${rank}</div>
+      <div class="tb-info">
+        <div class="tb-name">${p.name}</div>
+        <div class="tb-meta">${p.role} &nbsp;·&nbsp; ${p.team}</div>
+      </div>
+      <div class="tb-price">${fmt(p.price)}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ═══ KEYBOARD */
+window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    closeInfoModal();
+    closeConfig();closeTeamListModal();closeBalanceModal();
+    closeTopBids();
+    if(modalOpen)closeSoldModal();
+    return;
+  }
+  if(e.key==='Enter'){if(modalOpen){closeSoldModal();e.preventDefault();return;}if(document.activeElement.tagName==='BUTTON')document.activeElement.blur();e.preventDefault();}
+});
+['teamListModal','balanceModal','topBidsModal','configModal'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',function(e){if(e.target===this)this.classList.remove('on');});
+});
+
+/* ═══════════════════════════════════════ PROJECTOR MODE */
+let projMode = false;
+const PJ_CIRC = 2 * Math.PI * 40; // r=40
+
+function toggleProjector() {
+  projMode = !projMode;
+  const pv = document.getElementById('projView');
+  const btn = document.getElementById('projBtn');
+  if (projMode) {
+    pv.classList.add('on');
+    btn.classList.add('proj-on');
+    btn.textContent = '🎥 Exit Projector';
+    document.getElementById('pjTitle').textContent = CFG.title;
+    updateCurrLabel();
+    syncProjector();
+    /* if viewer, start display loop now */
+    if(!_isHost) _vStartDisplayLoop();
+  } else {
+    pv.classList.remove('on');
+    document.getElementById('pjSoldSplash').classList.remove('on');
+    btn.classList.remove('proj-on');
+    btn.textContent = '🎥 Projector';
+    // sync main modal state
+    if (modalOpen) {
+      document.getElementById('soldModal').style.display = 'flex';
+    }
+  }
+}
+
+function syncProjector() {
+  if (!projMode) return;
+  // stats bar
+  const total = ip.length, sold = teams.reduce((a,t) => a + t.sold.length, 0);
+  const rem = players.length, uc = unsold.length;
+  document.getElementById('pjStats').innerHTML = `
+    <div class="pj-stat"><div class="pj-sv" style="color:#00d4ff">${rem}</div><div class="pj-sl">Left</div></div>
+    <div class="pj-stat"><div class="pj-sv" style="color:#00e676">${sold}</div><div class="pj-sl">Sold</div></div>
+    <div class="pj-stat"><div class="pj-sv" style="color:#ff3d5a">${uc}</div><div class="pj-sl">Unsold</div></div>
+  `;
+  // bid increment buttons — hide in auto mode, show auto bar instead
+  const ic = document.getElementById('pjIncs');
+  const pjBar = document.getElementById('pjAutoBar');
+  const pjStep = document.getElementById('pjAutoStep');
+  const isAuto = (CFG.bidMode || 'manual') === 'auto';
+  if (isAuto) {
+    ic.style.display = 'none';
+    if (pjBar)  { pjBar.classList.add('on'); }
+    if (pjStep) { pjStep.textContent = `+${CFG.autoIncStep || 1}`; }
+  } else {
+    if (pjBar) pjBar.classList.remove('on');
+    ic.style.display = '';
+    ic.innerHTML = '';
+    (CFG.bidIncrements || [5,10,20,50]).forEach(v => {
+      const b = document.createElement('button');
+      b.className = 'pj-inc'; b.textContent = `+${v}`; b.onclick = () => incBid(v);
+      ic.appendChild(b);
+    });
+  }
+  // player info
+  if (players.length && idx < players.length) {
+    const p = players[idx];
+    document.getElementById('pjImg').src = p.img;
+    document.getElementById('pjName').textContent = p.name;
+    document.getElementById('pjRole').textContent = p.role;
+  } else {
+    document.getElementById('pjName').textContent = '🏆 Auction Ended';
+    document.getElementById('pjRole').textContent = 'DONE';
+  }
+  updatePjBidDisplay(bid);
+  syncProjTimer();
+  renderProjTeams();
+}
+
+function syncProjTimer() {
+  if (!projMode) return;
+  document.getElementById('pjTime').textContent = tl;
+  const ring = document.getElementById('pjTimerRing');
+  const box  = document.getElementById('pjTimerBox');
+  const pct  = tmax > 0 ? tl / tmax : 0;
+  ring.style.strokeDashoffset = PJ_CIRC * (1 - pct);
+  box.classList.toggle('warn',   !timerPaused && tl <= 10 && tl > 0);
+  box.classList.toggle('paused', timerPaused);
+}
+
+function renderProjTeams() {
+  if (!projMode) return;
+  const div = document.getElementById('pjTeams');
+  div.innerHTML = '';
+  const n = teams.length;
+  const cols = n <= 3 ? n : n <= 6 ? 3 : 4;
+  div.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  const isAuto = (CFG.bidMode || 'manual') === 'auto';
+  const step   = CFG.autoIncStep || 1;
+  teams.forEach((t, i) => {
+    const full = t.sold.length >= AL();
+    const sl = AL() - t.sold.length, ra = Math.max(0, sl - 1) * MB(), mx = t.purse - ra;
+    // In auto mode disable if team can't afford bid+step, not just current bid
+    const nextBid = isAuto ? bid + step : bid;
+    const ca = !full && mx >= nextBid;
+    const b = document.createElement('button');
+    b.className = 'pj-tbtn' + (selTeam === i ? ' sel' : '') + ((!full && !ca) ? ' no-bud' : '');
+    b.disabled = full || !ca;
+    b.textContent = t.name;
+    if (full) { const s = document.createElement('span'); s.className = 'pj-fbadge'; s.textContent = 'FULL'; b.appendChild(s); }
+    else if (!ca) { const s = document.createElement('span'); s.className = 'pj-bbadge'; s.textContent = '💸'; b.appendChild(s); b.title = `Max: ${fmt(mx)}`; }
+    b.onclick = () => {
+      if (full) { toast(`⛔ ${t.name} is full`); return; }
+      if (!ca)  { toast(`⛔ Max bid ${fmt(mx)}`); return; }
+      if (isAuto) {
+        // Every click: select this team AND immediately increment
+        selTeam = i;
+        const newBid = bid + step;
+        const curMx  = teams[i].purse - Math.max(0, (AL() - teams[i].sold.length - 1)) * MB();
+        if (newBid > curMx) { toast(`⛔ ${t.name} max bid is ${fmt(curMx)}`); return; }
+        bid = newBid;
+        updateBidDisplay(bid);
+        updatePjBidDisplay(bid);
+        startTimer();
+      } else {
+        selTeam = i;
+      }
+      renderTeamBtns();
+      renderProjTeams();
+      _push(false);
+    };
+    div.appendChild(b);
+  });
+}
+
+// Hook into existing sell() to show projector splash
+// sell(), closeSoldModal(), startTimer(), loadPlayer(), incBid() are all
+// consolidated above — no overrides needed here.
+
+/* ═══ PROJECTOR PANEL (Teams / Balance) */
+let pjPanelMode = null;
+
+function togglePjPanel(mode) {
+  if (pjPanelMode === mode) { closePjPanel(); return; }
+  pjPanelMode = mode;
+  document.getElementById('pjPanel').classList.add('on');
+  document.querySelector('.pj-teams-btn').classList.toggle('pj-panel-active', mode === 'teams');
+  document.querySelector('.pj-bal-btn').classList.toggle('pj-panel-active', mode === 'balance');
+  document.querySelector('.pj-topbid-btn').classList.toggle('pj-panel-active', mode === 'topbids');
+  if (mode === 'teams')   { renderPjTeamsPanel(); document.getElementById('pjPanelTitle').textContent = '📋 Team Squads'; }
+  else if(mode === 'balance') { renderPjBalPanel(); document.getElementById('pjPanelTitle').textContent = '💰 Purse & Balance'; }
+  else if(mode === 'topbids') { renderPjTopBids();  document.getElementById('pjPanelTitle').textContent = '🏆 Top Bids'; }
+}
+
+function closePjPanel() {
+  pjPanelMode = null;
+  document.getElementById('pjPanel').classList.remove('on');
+  document.querySelector('.pj-teams-btn').classList.remove('pj-panel-active');
+  document.querySelector('.pj-bal-btn').classList.remove('pj-panel-active');
+  document.querySelector('.pj-topbid-btn').classList.remove('pj-panel-active');
+}
+
+function renderPjTopBids() {
+  const c = document.getElementById('pjPanelBody');
+  c.innerHTML = '';
+
+  const all = [];
+  teams.forEach(t => t.sold.forEach(p => all.push({name:p.name,role:p.role,price:p.price,team:t.name})));
+  all.sort((a,b) => b.price - a.price);
+
+  const totalSold  = all.length;
+  const topPrice   = all.length ? all[0].price : 0;
+  const avgPrice   = all.length ? Math.round(all.reduce((s,p)=>s+p.price,0)/all.length) : 0;
+
+  const summaryHtml = totalSold ? `
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border)">
+      <span class="tb-sum-pill">🏏 ${totalSold} Players Sold</span>
+      <span class="tb-sum-pill" style="color:var(--gold)">🔥 Highest: ${fmt(topPrice)}</span>
+      <span class="tb-sum-pill" style="color:var(--cyan)">📊 Avg: ${fmt(avgPrice)}</span>
+    </div>` : '';
+
+  if(!all.length){
+    c.innerHTML = summaryHtml + '<div class="tb-empty">🏏 No players sold yet — auction in progress!</div>';
+    return;
+  }
+
+  const medals = ['🥇','🥈','🥉'];
+  const rows = all.map((p,i) => {
+    const isTop = i < 3;
+    const rank  = isTop ? medals[i] : `#${i+1}`;
+    const rc    = isTop ? ['r1','r2','r3'][i] : 'rn';
+    return `<div class="tb-row${isTop?' tb-top':''}">
+      <div class="tb-rank ${rc}">${rank}</div>
+      <div class="tb-info">
+        <div class="tb-name">${p.name}</div>
+        <div class="tb-meta">${p.role} &nbsp;·&nbsp; ${p.team}</div>
+      </div>
+      <div class="tb-price">${fmt(p.price)}</div>
+    </div>`;
+  }).join('');
+
+  c.innerHTML = summaryHtml + `<div class="tb-list">${rows}</div>`;
+}
+
+function renderPjTeamsPanel() {
+  const c = document.getElementById('pjPanelBody');
+  c.innerHTML = '';
+
+  // Summary header
+  const totalSold  = teams.reduce((a,t) => a + t.sold.length, 0);
+  const totalSpent = teams.reduce((a,t) => a + t.sold.reduce((b,p) => b+p.price, 0), 0);
+  const totalLeft  = teams.reduce((a,t) => a + t.purse, 0);
+
+  c.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:clamp(12px,1.4vh,18px);padding-bottom:clamp(10px,1.2vh,16px);border-bottom:1px solid var(--border);flex-wrap:wrap;gap:10px;">
+      <div style="font-family:'Rajdhani',sans-serif;font-size:clamp(14px,1.6vw,20px);font-weight:700;color:var(--gold);letter-spacing:.5px;">📋 Team Squads</div>
+      <div style="display:flex;gap:clamp(8px,1vw,16px);font-size:clamp(11px,1.2vw,15px);font-weight:700;color:var(--muted);">
+        <span>🏏 <span style="color:var(--text)">${totalSold}</span> Sold</span>
+        <span>💰 <span style="color:var(--green)">${fmt(totalSpent)}</span> Spent</span>
+        <span>🏦 <span style="color:var(--gold)">${fmt(totalLeft)}</span> Remaining</span>
+      </div>
+    </div>
+    <div class="pj-tl-grid" id="pjTlGrid"></div>`;
+
+  const g = document.getElementById('pjTlGrid');
+
+  teams.forEach((t, i) => {
+    const col      = TC[i % TC.length];
+    const total    = t.sold.length + (t.captain ? 1 : 0);
+    const maxSlots = CFG.squadSize;
+    const pct      = Math.round((total / maxSlots) * 100);
+    const spent    = t.sold.reduce((a,p) => a + p.price, 0);
+
+    const capRow = t.captain ? `
+      <div class="pj-tl-player-row cap-row">
+        <span class="pj-tl-pname cap">👑 ${t.captain}</span>
+        <span class="pj-tl-role-chip rc-cap">CAPTAIN</span>
+        <span class="pj-tl-pprice">—</span>
+      </div>` : '';
+
+    const soldRows = t.sold.map(p => {
+      const roleMap = {'Batsman':'rc-bat','Bowler':'rc-bowl','All-Rounder':'rc-ar','Wicket-Keeper':'rc-wk'};
+      const chip = roleMap[p.role] || 'rc-bat';
+      const abbr = p.role==='Wicket-Keeper'?'WK':p.role==='All-Rounder'?'AR':p.role;
+      return `<div class="pj-tl-player-row">
+        <span class="pj-tl-pname">${p.name}</span>
+        <span class="pj-tl-role-chip ${chip}">${abbr}</span>
+        <span class="pj-tl-pprice">${fmt(p.price)}</span>
+      </div>`;
+    }).join('');
+
+    const emptyRows = Array(Math.max(0, AL() - t.sold.length)).fill(`
+      <div class="pj-tl-empty-row">
+        <span class="pj-tl-empty-dot"></span>
+        <span class="pj-tl-empty-lbl">Available slot</span>
+      </div>`).join('');
+
+    g.innerHTML += `
+    <div class="pj-tl-card" style="--tc:${col}">
+      <div class="pj-tl-hd">
+        <div class="pj-tl-hd-left">
+          <div class="pj-tl-team-nm">${t.name}</div>
+          <div class="pj-tl-badges">
+            ${t.captain ? `<span class="pj-tl-badge-cap">👑 ${t.captain}</span>` : ''}
+            ${t.owner   ? `<span class="pj-tl-badge-own">🏢 ${t.owner}</span>`   : ''}
+          </div>
+        </div>
+        <div class="pj-tl-prog-wrap">
+          <div class="pj-tl-prog-num" style="color:${col}">${total}</div>
+          <div class="pj-tl-prog-lbl">of ${maxSlots}</div>
+        </div>
+      </div>
+      <div class="pj-tl-prog-bar"><div class="pj-tl-prog-bar-f" style="width:${pct}%;background:${col}"></div></div>
+      <div class="pj-tl-purse-strip">
+        <div class="pj-tl-ps-item">
+          <div class="pj-tl-ps-val" style="color:var(--green)">${fmt(t.purse)}</div>
+          <div class="pj-tl-ps-lbl">Left</div>
+        </div>
+        <div class="pj-tl-ps-item">
+          <div class="pj-tl-ps-val" style="color:var(--orange)">${fmt(spent)}</div>
+          <div class="pj-tl-ps-lbl">Spent</div>
+        </div>
+        <div class="pj-tl-ps-item">
+          <div class="pj-tl-ps-val" style="color:${col}">${t.sold.length}</div>
+          <div class="pj-tl-ps-lbl">Bought</div>
+        </div>
+      </div>
+      <div class="pj-tl-players">${capRow}${soldRows}${emptyRows}</div>
+    </div>`;
+  });
+}
+
+function renderPjBalPanel() {
+  const c = document.getElementById('pjPanelBody');
+  c.innerHTML = '';
+
+  const totalPurse = teams.length * CFG.purse;
+  const totalSpent = teams.reduce((a,t) => a + t.sold.reduce((b,p) => b+p.price, 0), 0);
+  const totalLeft  = teams.reduce((a,t) => a + t.purse, 0);
+  const totalSold  = teams.reduce((a,t) => a + t.sold.length, 0);
+
+  c.innerHTML = `
+    <div class="pj-bal-summary">
+      <div class="pj-bal-sum-card">
+        <div class="pj-bal-sum-val" style="color:var(--gold)">${fmt(totalPurse)}</div>
+        <div class="pj-bal-sum-lbl">Total Pool</div>
+      </div>
+      <div class="pj-bal-sum-card">
+        <div class="pj-bal-sum-val" style="color:var(--orange)">${fmt(totalSpent)}</div>
+        <div class="pj-bal-sum-lbl">Total Spent</div>
+      </div>
+      <div class="pj-bal-sum-card">
+        <div class="pj-bal-sum-val" style="color:var(--green)">${fmt(totalLeft)}</div>
+        <div class="pj-bal-sum-lbl">Remaining</div>
+      </div>
+      <div class="pj-bal-sum-card">
+        <div class="pj-bal-sum-val" style="color:var(--cyan)">${totalSold}</div>
+        <div class="pj-bal-sum-lbl">Players Sold</div>
+      </div>
+    </div>
+    <div class="pj-bal-grid" id="pjBalGrid"></div>`;
+
+  const g = document.getElementById('pjBalGrid');
+
+  teams.forEach((t, i) => {
+    const col      = TC[i % TC.length];
+    const sl       = AL() - t.sold.length;
+    const res      = sl * MB();
+    const spent    = t.sold.reduce((a,p) => a + p.price, 0);
+    const mx       = Math.max(0, t.purse - Math.max(0, sl - 1) * MB());
+    const pct      = t.purse / CFG.purse;
+    const spentPct = spent / CFG.purse;
+    const resPct   = res / CFG.purse;
+    const cls      = pct < .2 ? 'c-lo' : pct < .4 ? 'c-mid' : 'c-hi';
+    const mxColor  = mx > 0 ? 'var(--green)' : 'var(--red)';
+
+    g.innerHTML += `
+    <div class="pj-bal-card" style="--tc:${col}">
+      <div class="pj-bal-card-top">
+        <div class="pj-bal-team">${t.name}</div>
+        <div class="pj-bal-main-row">
+          <div>
+            <div class="pj-bal-lbl-sm">Purse Remaining</div>
+            <div class="pj-bal-amt ${cls}">${fmt(t.purse)}</div>
+          </div>
+          <div class="pj-bal-squad-pill" style="border-color:${col};color:${col}">
+            👥 ${t.sold.length+(t.captain?1:0)} <span style="color:var(--muted);font-weight:400">/ ${CFG.squadSize}</span>
+          </div>
+        </div>
+      </div>
+      <div class="pj-bal-breakdown">
+        <div class="pj-bal-bd-item">
+          <div class="pj-bal-bd-val" style="color:var(--muted)">${fmt(CFG.purse)}</div>
+          <div class="pj-bal-bd-lbl">Starting</div>
+        </div>
+        <div class="pj-bal-bd-item">
+          <div class="pj-bal-bd-val" style="color:var(--orange)">${fmt(spent)}</div>
+          <div class="pj-bal-bd-lbl">Spent</div>
+        </div>
+        <div class="pj-bal-bd-item">
+          <div class="pj-bal-bd-val" style="color:#78909c">${fmt(res)}</div>
+          <div class="pj-bal-bd-lbl">Reserve</div>
+        </div>
+      </div>
+      <div class="pj-bal-bar-wrap">
+        <div class="pj-bal-bar-labels">
+          <span>Spent ${Math.round(spentPct*100)}%</span>
+          <span>Reserve ${Math.round(resPct*100)}%</span>
+          <span>Free ${Math.round(pct*100)}%</span>
+        </div>
+        <div class="pj-bal-bar">
+          <div class="pj-bal-bar-spent"  style="width:${Math.round(spentPct*100)}%;background:${col}"></div>
+          <div class="pj-bal-bar-reserve" style="width:${Math.min(Math.round(resPct*100), 100-Math.round(spentPct*100))}%;background:#78909c"></div>
+        </div>
+      </div>
+      <div class="pj-bal-footer">
+        <span class="pj-bal-maxbid-lbl">Max Bid Capacity</span>
+        <span class="pj-bal-maxbid-val" style="color:${mxColor}">${fmt(mx)}</span>
+      </div>
+    </div>`;
+  });
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  const lr=localStorage.getItem('lastRoom');
+  const ri=document.getElementById('roomId');
+  if(lr&&ri) ri.value=lr;
+});
+
+</script>
+</body>
+</html>
